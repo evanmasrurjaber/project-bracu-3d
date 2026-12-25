@@ -30,6 +30,9 @@ PY check_floor.py   looks for gaps in the campus floor; run it after every chang
 cd ../web && npm run build                              -> web/dist, a folder that any web server can host
 ```
 
+The campus is online at https://evanmasrurjaber.github.io/project-bracu-3d/. A push does not change that page: start *Publish the campus* by hand on the
+Actions tab (or `gh workflow run pages.yml`) once the new version is checked.
+
 `campus.py` and `site_ground.py` take two seconds, so change, run, look, repeat. For a quick look without the viewer:
 
 ```

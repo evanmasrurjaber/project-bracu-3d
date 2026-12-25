@@ -28,7 +28,9 @@ read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an o
 
 ## Open it
 
-**Windows, nothing to install:** double-click `Open the campus.bat`. It starts a small local web server and opens your browser.
+**In your browser:** https://evanmasrurjaber.github.io/project-bracu-3d/ (about 50 MB on the first visit, so give it a moment).
+
+**From a copy on your computer, Windows, nothing to install:** double-click `Open the campus.bat`. It starts a small local web server and opens your browser.
 
 **With Node.js 20 or newer:**
 
