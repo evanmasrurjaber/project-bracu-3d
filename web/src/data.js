@@ -2,11 +2,11 @@
 // After that, while the campus is on the screen: greens() for the creepers and shrubs, light(h) for the other times of day (main.js, rest()).
 // The rings beyond 460 m arrive as outlines + heights and are extruded here.
 import * as THREE from 'three'; import {MeshoptDecoder as MD} from 'meshoptimizer'; import {plant} from './trees.js';
-const base=new URL('data/',document.baseURI).href;
+const base=new URL('data/',document.baseURI).href;export const url=(name)=>base+name+'?'+__MODEL__;          // __MODEL__: vite.config.js
 let size={},got={},bar=null;                               // bytes of the files the first picture waits for
 const tick=(name,n)=>{if(!bar||!(name in got))return;got[name]=Math.min(n,size[name]);let a=0,b=0;for(const k in got){a+=got[k];b+=size[k]}bar(a,b)};
 const unzip=async(b)=>{if(b[0]!==31||b[1]!==139)return b;if(typeof DecompressionStream==='undefined'){const {gunzipSync}=await import('three/examples/jsm/libs/fflate.module.js');return gunzipSync(b)}return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
-async function get(name){for(let tries=0;;tries++)try{const r=await fetch(base+name);if(!r.ok)throw new Error(name+' '+r.status);if(!r.body)return unzip(new Uint8Array(await r.arrayBuffer()));const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;tick(name,n)}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return await unzip(out)}
+async function get(name){for(let tries=0;;tries++)try{const r=await fetch(url(name));if(!r.ok)throw new Error(name+' '+r.status);if(!r.body)return unzip(new Uint8Array(await r.arrayBuffer()));const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;tick(name,n)}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return await unzip(out)}
  catch(x){if(tries>=2)throw x;await new Promise(r=>setTimeout(r,1500*(tries+1)))}}
 const images=new Map();export const pic=(name)=>{let p=images.get(name);if(!p){p=(async()=>{const im=new Image(),u=URL.createObjectURL(new Blob([await get(name)],{type:'image/webp'}));im.src=u;await im.decode();URL.revokeObjectURL(u);return im})();images.set(name,p)}return p};
 const dec=(b,d,mode)=>{const st=d.st||d.w,t=new Uint8Array(d.n*st);MD.decodeGltfBuffer(t,d.n,st,b.subarray(d.o,d.o+d.s),mode);return t};
@@ -31,7 +31,7 @@ function cardset(rec,n,man){const s=20,v=new DataView(rec.buffer,rec.byteOffset)
  const P=(o,l,T)=>pick(r,n,s,o,l,T,4),a={a0:P(0,8,Uint16Array),a1:P(8,4,Int8Array),a2:P(12,4,Int8Array),a3:P(16,4,Int8Array)};
  return{n,a,map,groups:keys.map(k=>{const s0=start.get(k),c=cnt.get(k);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=s0;i<s0+c;i++){const x=a.a0[i*4]*q+o[0],y=a.a0[i*4+1]*q+o[1],z=a.a0[i*4+2]*q+o[2];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z)}return{s:s0,n:c,c:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],r:Math.hypot(x1-x0,y1-y0,z1-z0)/2+1}})}}
 export async function load(progress,hour){
-  await MD.ready;const [man,meta]=await Promise.all(['manifest.json','meta.json'].map(f=>fetch(base+f).then(r=>r.json()))),ids=man.light.map(p=>p.id),id=ids[hour];
+  await MD.ready;const [man,meta]=await Promise.all(['manifest.json','meta.json'].map(f=>fetch(url(f)).then(r=>r.json()))),ids=man.light.map(p=>p.id),id=ids[hour];
   const looks=[...Object.keys(meta).filter(k=>k!=='water').map(k=>k+'_c.webp'),'water_n.webp','leaf_c.webp','leaf_n.webp','sign.webp','watermap.webp',`lm_${id}_site.webp`,`lm_${id}_city.webp`],need=['campus.bin','city.bin',`light_${id}.bin`];
   size=man.files;for(const f of [...need,...looks])got[f]=0;bar=(a,b)=>progress(a/b*.9,a,b);looks.forEach(f=>pic(f).catch(()=>0));
   const [cb,ct,lb]=await Promise.all(need.map(get));progress(.91);await breathe();const w={man,meta,campus:[],city:[],flat:[],have:new Set([hour])};
