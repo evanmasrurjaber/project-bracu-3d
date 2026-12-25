@@ -1,0 +1,23 @@
+# tools and private reference material
+.tools/
+reference/
+outline/
+node_modules/
+__pycache__/
+# large files that the scripts make again
+data/bake/
+data/pack/
+data/cards.npz
+data/city_mesh.npz
+data/campus.npz
+data/ground.npz
+data/campus_leaf.npz
+data/ground_leaf.npz
+data/tex/*.raw
+data/tex/leaf_normal.png
+web/site/
+film-frames/
+*.mp4
+*.log
+Thumbs.db
+.DS_Store

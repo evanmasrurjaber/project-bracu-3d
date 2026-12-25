@@ -1,0 +1,9 @@
+{
+ "size": 4000,
+ "metresPerPixel": 1,
+ "utmZone": 46,
+ "utmWest": 235525.5,
+ "utmNorth": 2633485.5,
+ "heightStep": 0.25,
+ "source": "Google Open Buildings 2.5D Temporal v1, 2023-06-30, CC BY 4.0"
+}

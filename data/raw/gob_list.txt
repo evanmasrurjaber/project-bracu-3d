@@ -1,0 +1,38 @@
+{
+  "kind": "storage#objects",
+  "nextPageToken": "CjF2MS9nZW90aWZmcy8wMDgyNF8yMDE2XzA2XzMwL3RpbGVfUFgzVGhQWG41UkEudGlm",
+  "items": [
+    {
+      "kind": "storage#object",
+      "id": "open-buildings-temporal-data/v1//1726495222485387",
+      "selfLink": "https://www.googleapis.com/storage/v1/b/open-buildings-temporal-data/o/v1%2F",
+      "mediaLink": "https://storage.googleapis.com/download/storage/v1/b/open-buildings-temporal-data/o/v1%2F?generation=1726495222485387&alt=media",
+      "name": "v1/",
+      "bucket": "open-buildings-temporal-data",
+      "generation": "1726495222485387",
+      "metageneration": "1",
+      "contentType": "text/plain",
+      "storageClass": "STANDARD",
+      "size": "0",
+      "md5Hash": "1B2M2Y8AsgTpgAmY7PhCfg==",
+      "crc32c": "AAAAAA==",
+      "etag": "CIujxfPPx4gDEAE=",
+      "temporaryHold": false,
+      "eventBasedHold": false,
+      "timeCreated": "2024-09-16T14:00:22.528Z",
+      "updated": "2024-09-16T14:00:22.528Z",
+      "timeStorageClassUpdated": "2024-09-16T14:00:22.528Z",
+      "timeFinalized": "2024-09-16T14:00:22.528Z"
+    },
+    {
+      "kind": "storage#object",
+      "id": "open-buildings-temporal-data/v1/geotiffs/00824_2016_06_30/tile_3FYdP6L109o.tif/1730365655211017",
+      "selfLink": "https://www.googleapis.com/storage/v1/b/open-buildings-temporal-data/o/v1%2Fgeotiffs%2F00824_2016_06_30%2Ftile_3FYdP6L109o.tif",
+      "mediaLink": "https://storage.googleapis.com/download/storage/v1/b/open-buildings-temporal-data/o/v1%2Fge
+--- prefixes
+{
+  "kind": "storage#objects",
+  "prefixes": [
+    "v1/"
+  ]
+}

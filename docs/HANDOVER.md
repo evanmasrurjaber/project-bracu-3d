@@ -1,0 +1,118 @@
+# Handover guide
+
+Written for the person or agent who takes the model further on a stronger computer.
+
+## 1. Set up (Windows, about 15 minutes)
+
+| Tool | Version used | Where |
+| --- | --- | --- |
+| Blender (portable zip) | 5.2.6 | unpack to `.tools/blender` so that `.tools/blender/blender.exe` exists |
+| Node.js | 20 or newer | system wide |
+| Python packages for Blender's Python | numpy (included), `shapely` | `.tools\blender\5.2\python\bin\python.exe -m pip install --target .tools\pylib shapely` |
+| Packing tools | `sharp` | `mkdir .tools\node`, `cd .tools\node`, `npm init -y`, `npm install sharp` |
+| Viewer | three, meshoptimizer, vite | `cd web`, `npm install` |
+
+`.tools/` and `reference/` are ignored by git. On another system adjust the paths at the top of `build/bake_all.sh`.
+In the commands below, `PY` is `../.tools/blender/5.2/python/bin/python.exe -X utf8`, run from `build/`.
+
+## 2. Pipeline
+
+```
+PY campus.py        main building            -> data/campus.npz, campus_leaf.npz, lamps_campus.npy   (uses roof.py)
+PY site_ground.py   everything on the ground -> data/ground.npz, ground_leaf.npz, lamps_ground.npy, jets.npy   (uses annex.py, plants.py)
+PY city.py          the white city           -> data/city_mesh.npz                                   (from data/city*.json|npz)
+./bake_all.sh 96 afternoon night sunset morning     light for every corner, leaf and the ground (Cycles)
+PY pack.py          -> data/pack
+node encode.mjs geo   ;   node encode.mjs maps   ;   node encode.mjs pics     -> web/public/data
+PY walk.py          where visitors can walk and how high the floor is
+PY fly.py           what is solid, in 2.5 m cells: the viewer plans its flights between places through the free ones
+PY check_floor.py   looks for gaps in the campus floor; run it after every change of the ground
+cd ../web && npm run build                              -> web/dist, a folder that any web server can host
+```
+
+`campus.py` and `site_ground.py` take two seconds, so change, run, look, repeat. For a quick look without the viewer:
+
+```
+blender -b --factory-startup -P scene.py -- --cam aerial --out look.jpg --w 1200 --spp 16 --light day --az 200 --el 50
+```
+
+## 3. Coordinate system
+
+Metres. X points east, Y north (along the building, 3.5 degrees off true north), Z up. The origin is the middle north tower on the first column
+row, at plaza level. Towers stand at X = -54, -27, 0, 27, 54. The structural grid is 9 m. `ll2xy()` in `city_data.py` converts
+latitude and longitude. Drawing and photo scales are in `docs/MEASUREMENTS.md`.
+
+| File | Contains |
+| --- | --- |
+| `geom.py` | small geometry kit: boxes, beams, prisms, cylinders, strips |
+| `campus.py` | towers, bays, hanging theatres, curtain walls, solar canopy, lamps in the building |
+| `roof.py` | lawn, terraces, planters, stair hoods, track, pool (drawn 0.25 m too high, `campus.py` lowers it) |
+| `site_ground.py` | undercroft, stairs, halls, brick portal, lakes, paths, gates, drives, planting, night lamps |
+| `annex.py` | Annex Building, canteen, nets, sheds, north lawn, football field, south wood |
+| `plants.py`, `flora.py`, `leaf_atlas.py` | leaf-by-leaf garden plants; trees and climbers from leaf cards; the leaf pictures |
+| `city_data.py`, `city.py` | the white city, streets, the Hatirjheel arch bridge |
+| `bake.py`, `calm.py`, `maps.py`, `light.json` | light calculation, noise removal, ground light pictures, the four times of day |
+| `pose.py`, `croppose.py` | find the camera of a photograph and render the model from exactly there |
+| `web/src/shaders.js`, `engine.js` | materials (`CAMPUS` table: colour, roughness, pattern number), water, night windows, picture finishing |
+| `web/src/main.js`, `life.js`, `camera.js`, `path.js` | places, labels, film shots; people, cars and buses; controls; flights through open air |
+| `tools/sheet.mjs` | many viewer pictures on one sheet, the quickest way to check a change from all sides |
+
+## 4. What to improve next, in this order
+
+The owner's priority is realism, not resolution: surfaces and details that look real at normal screen sizes. Judge every step by a side-by-side
+with a photograph. Decided: no 2K or 4K textures and no output above 1080p. They cost budget, memory and loading time without looking more real.
+Spend the effort on surfaces, light and details instead.
+
+1. **Compare again.** Take or collect new photographs, fit their cameras with `pose.py`, render with `scene.py --poses` and correct what differs.
+   Corners that no available photograph showed clearly: the space under the raised running track, the roof lights on the east side of the deck,
+   the east service yard, the inside of the halls, the back of the Annex Building, the basement and the two car ramps (built from the plan: the
+   inner one is taken as the way in, the outer one as the way out), and the finished surface of the bend between the ponds and the Annex
+   (bare earth in October 2026 with grey pavers stacked beside it, so built in grey pavers).
+2. **Planting.** Trees and plants cover so much of the campus that they decide how real it looks; the owner asked for this one in particular.
+   Work species by species: name each kind from close-up photographs, put it where it really grows, and build its true leaf, branching and bark.
+   On campus so far: hanging creepers on the green walls and tower balconies, white ginger, canna and heliconia beds, papyrus and thalia in the
+   lakes, water lilies, bamboo, frangipani in the sunken court, coconut palms, bananas, young street trees along the Annex road. Then make them
+   grow like living plants: gaps, dead leaves and longer strands in the green walls, uneven beds, leaves of different age and size, bare soil and
+   fallen leaves under them, light shining through thin leaves, a little wind. The code is in `flora.py` (trees), `plants.py` (garden plants),
+   `leaf_atlas.py` (leaf pictures) and the functions `leaves()`, `hang()` and `vines()`. Real shapes matter more than more leaves. The viewer thins
+   leaves by distance (`draw()` in `engine.js`); raise the factor 46 on strong graphics cards.
+3. **Materials.** This is where most of the realism is still to be won. Rain streaks under sills and copings, moss and dust in corners, worn and
+   chipped edges, patched concrete, paving that differs from stone to stone, real leaf shapes and bark. Base them on close-up photographs that
+   you took yourself; the generated textures in `build/textures.py` are stand-ins. Then finer details: window frames and handles, railings,
+   joints, drains, signs, furniture, and better people, cars and buses.
+4. **Interiors** visible through the glass: lit rooms are painted by the shader at present; model the first metres of the halls and galleries.
+5. **Finer light.** Raise the samples (`bake_all.sh 512 ...`), set `s.cycles.device = 'GPU'` in `scene.setup()` and enable OptiX in the Blender
+   preferences. Halve the cell size in `G.build(3.2)` and `G.build(3.0)` for sharper contact shadows.
+6. **Viewer.** On strong cards: ray-traced reflections and softer, contact-true shadows.
+7. **The title film**, see `docs/FILM.md`.
+
+## 5. Things that cost time before
+
+- Two faces on one plane turn black in the light calculation.
+- A surface turned the wrong way catches light from the wrong side. Open the viewer with `?faces` in the address: such surfaces glow red (single
+  sheets like the sports nets do so from behind, which is fine).
+- Light samples between a wall and a strip a few centimetres in front of it are dark; `bake.py` marks them and `calm.py` fills them from
+  their neighbours. Keep `data/bake/trapped.npy` out of the way when geometry changes (it is rebuilt when the number of corners changes).
+- One Blender process per time of day; memory is not returned between bakes.
+- `three.js` needs geometry and light from the same run. If the ground is black or colours are scrambled, pack and encode again.
+- Map data fetched again from OpenStreetMap brings e-mail addresses and telephone numbers with it (`email`, `phone`, `fax`, `contact:*`). Remove those
+  tags before a commit; the model does not use them.
+
+## 6. Sources
+
+Looked at and measured, never copied into the project. Keep it that way: no photograph, drawing or video frame made by others goes into the repository.
+
+- Drawings, plans and photographs: [RIBA](https://www.riba.org/explore/awards/international-awards/international-regional-awards/asia-pacific-awards/2025/brac-university/),
+  [WOHA](https://woha.net/project/brac-university/), [Holcim Foundation](https://www.holcimfoundation.org/news/2024/brac-university-unveils-sustainable-campus)
+- Articles with photographs: [The Business Standard](https://www.tbsnews.net/features/habitat/towering-legacy-brac-universitys-vertical-campus-1089721),
+  [Ceramic Bangladesh](https://ceramicbangladesh.com/brac-universitys-new-eco-friendly-campus-a-blend-of-nature-and-innovation/),
+  [The Daily Ittefaq](https://en.ittefaq.com.bd/7038/the-new-brac-university-building-a-place-of)
+- Newest walks round the grounds: [September 2026](https://www.youtube.com/watch?v=MPqgxrd22tU) (from 18:58: past the ponds to the Annex),
+  [October 2026](https://www.youtube.com/watch?v=TD_Q7nXn4us) (Annex road to the canteen). More campus videos on YouTube: TNK8PI9G4fE, LlBoO2rPCeM,
+  fLgV7V2qOpo, SRwSrGVyvzA, qLjXACB1DbU, YptkyD34NdA, Ca5x3YIxoFI, vsuK-5F1a3E, Xlkb5C-8_JA, DKY41U7XR2w
+- Visitors' photographs on Google Maps; the second Hatirjheel bridge on [Structurae](https://structurae.net/en/structures/hatirjheel-second-bridge) and Wikimedia Commons
+
+Worth getting: BRAC University's own archive (dspace.bracu.ac.bd) holds the architects' detail drawings behind a university login. They may be viewed,
+not passed on. Most useful items: 5c4be994-84c0-4958-95ab-d9344a7c6a82 (roof storey part plans, upper roof, roof details),
+34de6d00-1df1-4965-a166-ef85ab2d4b3a (as-built coordination drawings of the roof), 6c9348c9-259d-4b5f-889c-d55e61e08dbe (roof frames, amphitheatre),
+906026b7-2933-423b-b908-4019363fb404 and 26762963-c243-4e28-8050-3fba8d9363fb.

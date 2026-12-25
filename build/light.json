@@ -1,0 +1,85 @@
+{
+ "comment": "Shared by the Blender bake and the web viewer. az: compass degrees in the campus frame (0 = +Y north, 90 = +X east) the sun shines FROM. sun: brightness of white paper facing the sun. sky/horizon: sky brightness.",
+ "presets": [
+  {
+   "id": "morning",
+   "az": 112,
+   "el": 27,
+   "sun": [
+    2.8,
+    2.46,
+    1.98
+   ],
+   "sky": [
+    0.32,
+    0.41,
+    0.54
+   ],
+   "horizon": [
+    0.66,
+    0.68,
+    0.7
+   ]
+  },
+  {
+   "id": "afternoon",
+   "az": 238,
+   "el": 27,
+   "sun": [
+    3.05,
+    2.6,
+    1.98
+   ],
+   "sky": [
+    0.3,
+    0.385,
+    0.52
+   ],
+   "horizon": [
+    0.66,
+    0.665,
+    0.67
+   ]
+  },
+  {
+   "id": "sunset",
+   "az": 256,
+   "el": 8.5,
+   "sun": [
+    2.6,
+    1.4,
+    0.64
+   ],
+   "sky": [
+    0.18,
+    0.22,
+    0.34
+   ],
+   "horizon": [
+    0.6,
+    0.45,
+    0.36
+   ]
+  },
+  {
+   "id": "night",
+   "az": 210,
+   "el": 48,
+   "sun": [
+    0.022,
+    0.029,
+    0.046
+   ],
+   "sky": [
+    0.0055,
+    0.0085,
+    0.0175
+   ],
+   "horizon": [
+    0.021,
+    0.0205,
+    0.0245
+   ]
+  }
+ ]
+}

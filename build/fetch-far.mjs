@@ -1,0 +1,8 @@
+// Building outlines for the wider city (1.2 km .. 3.4 km), four quadrants, two at a time (the server allows two per user).
+import {writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import path from 'node:path';
+const D=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','data','raw');const la=23.7731,lo=90.4245,dy=3400/110750,dx=3400/101880;
+const Q={ne:[la,lo,la+dy,lo+dx],nw:[la,lo-dx,la+dy,lo],se:[la-dy,lo,la,lo+dx],sw:[la-dy,lo-dx,la,lo]};
+const hosts=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const one=async(k,i)=>{const q=`[out:json][timeout:80];way["building"](${Q[k].map(v=>v.toFixed(5)).join(',')});out tags geom qt;`;
+ for(let t=0;t<5;t++){const h=hosts[(i+t)%3];try{const r=await fetch(h,{method:'POST',headers:{'User-Agent':'map-check/1.0','Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(90000)});const s=await r.text();if(r.ok&&s.includes('"elements"')){const j=JSON.parse(s);const o=j.elements.map(e=>[e.id,+(e.tags['building:levels']||0),parseFloat(e.tags.height)||0,e.geometry.flatMap(g=>[+g.lat.toFixed(6),+g.lon.toFixed(6)])]);writeFileSync(path.join(D,`far_${k}.json`),JSON.stringify(o));console.log(k,o.length,'buildings from',new URL(h).host);return}console.log(k,'retry',new URL(h).host,r.status)}catch(e){console.log(k,'retry',new URL(h).host,e.name)}await new Promise(r=>setTimeout(r,3000))}console.log(k,'FAILED')};
+const ks=Object.keys(Q);await Promise.all([0,1].map(async w=>{for(let i=w;i<4;i+=2)await one(ks[i],0)}));

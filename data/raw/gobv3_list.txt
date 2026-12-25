@@ -1,0 +1,32 @@
+{
+  "kind": "storage#objects",
+  "prefixes": [
+    "v3/points_s2_level_4_gzip/",
+    "v3/points_s2_level_6_gzip_no_header/",
+    "v3/polygons_s2_level_4/",
+    "v3/polygons_s2_level_4_gzip/",
+    "v3/polygons_s2_level_6_gzip_no_header/",
+    "v3/polygons_single_csv/"
+  ],
+  "items": [
+    {
+      "kind": "storage#object",
+      "id": "open-buildings-data/v3//1687438187385941",
+      "selfLink": "https://www.googleapis.com/storage/v1/b/open-buildings-data/o/v3%2F",
+      "mediaLink": "https://storage.googleapis.com/download/storage/v1/b/open-buildings-data/o/v3%2F?generation=1687438187385941&alt=media",
+      "name": "v3/",
+      "bucket": "open-buildings-data",
+      "generation": "1687438187385941",
+      "metageneration": "1",
+      "contentType": "text/plain",
+      "storageClass": "STANDARD",
+      "size": "0",
+      "md5Hash": "1B2M2Y8AsgTpgAmY7PhCfg==",
+      "crc32c": "AAAAAA==",
+      "etag": "CNWo9Y311v8CEAE=",
+      "temporaryHold": false,
+      "eventBasedHold": false,
+      "timeCreated": "2023-06-22T12:49:47.419Z",
+      "updated": "2023-06-22T12:49:47.419Z",
+      "timeStorageClassUpdated": "2023-06-22T12:49:47.419Z",
+      "timeFinalized": "2023-06-22T12:49:47.419Z"

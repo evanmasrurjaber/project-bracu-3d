@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project BRACU 3D: the BRAC University campus at Merul Badda</title>
+<meta name="description" content="Fly around, walk through and film the BRAC University campus, modelled in full colour inside a white paper model of the real Merul Badda.">
+<meta name="theme-color" content="#e9e8e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f6f3'/%3E%3Cpath d='M4 11h24v3H4z' fill='%231d2b4a'/%3E%3Cpath d='M6 15h4v12H6zM14 15h4v9h-4zM22 15h4v12h-4z' fill='%238a7f6c'/%3E%3Cpath d='M10.5 15h3v7h-3zM18.500 15h3v7h-3z' fill='%23558a25'/%3E%3C/svg%3E">
+<link rel="preload" href="./fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/anek-bangla-full.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="./assets/index-BXYKDdXa.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DVfWozr8.css">
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="3D view of the BRAC University campus. Drag to turn, right drag to move, scroll to zoom."></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<header id="title">
+  <h1>BRAC University</h1>
+  <p id="where">Merul Badda, Dhaka</p>
+</header>
+
+<div id="sun" class="paper">
+  <svg viewBox="0 0 200 104" aria-hidden="true"><path id="arc" d="M16 92A84 84 0 0 1 184 92"/><g id="stops"></g><path id="horizon" d="M4 92H196"/><g id="disc"><circle r="17" class="hit"/><circle r="9" class="sun"/><path class="moon" d="M3-8.500A9 9 0 1 0 8.500 3 7 7 0 0 1 3-8.500Z"/></g></svg>
+  <input id="hour" type="range" min="0" max="3" step="0.01" value="1" aria-label="Time of day" aria-valuetext="Afternoon">
+  <output id="hourname">Afternoon</output>
+</div>
+
+<nav id="bar" class="paper" aria-label="Campus views">
+  <div id="views" role="group" aria-label="Places"></div>
+  <div id="modes" role="group" aria-label="Modes">
+    <button id="film" type="button">Play film</button>
+    <button id="names" type="button" aria-pressed="false">Names</button>
+    <button id="photo" type="button">Save photo</button>
+    <button id="about" type="button" aria-expanded="false" aria-controls="sheet">About</button>
+  </div>
+</nav>
+
+<div id="tools" class="paper" role="group" aria-label="Navigation">
+  <div role="group" aria-label="What the mouse does">
+    <button type="button" data-tool="orbit" aria-pressed="true" title="Drag to turn round the campus (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.600" class="f"/><path d="M8.500 16.300C5.600 15.600 3.500 14 3.500 12c0-2.700 3.800-4.800 8.500-4.800s8.500 2.100 8.500 4.800-3.800 4.800-8.500 4.800"/><path d="m14.700 13.900-2.900 2.900 2.900 2.900"/></svg><span>Orbit</span></button>
+    <button type="button" data-tool="pan" aria-pressed="false" title="Drag to move sideways (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v17M3.500 12h17M9.400 6.100 12 3.500l2.600 2.600M9.400 17.900l2.600 2.600 2.600-2.600M6.100 9.400 3.500 12l2.600 2.600M17.900 9.400l2.600 2.600-2.600 2.600"/></svg><span>Pan</span></button>
+    <button type="button" data-tool="zoom" aria-pressed="false" title="Drag up or down to zoom (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.300"/><path d="m15.200 15.200 5.300 5.300M10.500 7.800v5.400M7.800 10.500h5.400"/></svg><span>Zoom</span></button>
+    <button type="button" data-tool="walk" aria-pressed="false" id="walk" title="Walk through the campus (G)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.200" cy="4.300" r="1.900" class="f"/><path d="M8.600 20.500l2.900-6-.7-4.900-3.400 2.300-.6 3M10.800 9.600l1.900-1.500 2 3 3 1.200M11.500 14.500l3.300 2.300 1.100 3.700"/></svg><span>Walk</span></button>
+  </div>
+  <div role="group" aria-label="Camera">
+    <button type="button" data-act="in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Closer</span></button>
+    <button type="button" data-act="out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg><span>Farther</span></button>
+    <button type="button" data-act="north" title="Face north (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="needle"><path d="M12 3.200 15.300 12H8.700z" class="f"/><path d="M12 20.800 8.700 12h6.600z"/></g></svg><span>North</span></button>
+    <button type="button" data-act="top" title="Look straight down (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 13.500 12 17.500l7.500-4L12 9.500zM12 2.500v7M9.700 7.200 12 9.500l2.300-2.300"/></svg><span>Top</span></button>
+    <button type="button" data-act="home" title="Back to the chosen view (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4.500l8 7M6.300 10v9.500h11.400V10"/></svg><span>Reset</span></button>
+    <button type="button" data-act="keys" id="keysbtn" aria-pressed="true" title="Show or hide the list of controls (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.500" width="18" height="11" rx="1.500"/><path d="M6.500 10h.01M10 10h.01M14 10h.01M17.500 10h.01M8 14h8"/></svg><span>Keys</span></button>
+  </div>
+</div>
+<dl id="keys" class="paper"></dl>
+<p id="status" role="status"></p>
+<p id="hint" hidden></p>
+<div id="stick" hidden><i></i></div>
+<p id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+
+<section id="sheet" class="paper" hidden aria-label="About this model">
+  <button id="closesheet" type="button" aria-label="Close">Close</button>
+  <h2>Project BRACU 3D</h2>
+  <p>The campus was measured from the architects' published drawings (WOHA, 2023) and matched, camera by camera, to photographs and drone footage up to December 2026. Everything inside the boundary is in its real colours. Around it, 76,000 buildings stand where they really stand in Dhaka, as a white paper model; their windows and rooftop details are typical, not surveyed.</p>
+  <dl>
+    <div><dt>Rooftop lawn</dt><dd>49.8 m above the plaza</dd></div>
+    <div><dt>Solar roof</dt><dd>126 m by 108 m, top at 58 m</dd></div>
+    <div><dt>Annex Building</dt><dd>two blocks of three storeys, 106 m long</dd></div>
+    <div><dt>Structure</dt><dd>9 m grid, a tower every 27 m</dd></div>
+  </dl>
+  <p>Project BRACU 3D was originally created by <a href="https://github.com/evanmasrurjaber" target="_blank" rel="noopener">evanmasrurjaber</a>. Open source: use it, change it, share it, and keep this credit.</p>
+  <p class="small">Outlines and roads: © OpenStreetMap contributors, ODbL. Building heights: Google Open Buildings 2.5D Temporal, CC BY 4.0. Typeface: Anek Bangla, SIL OFL. An independent model, not an official BRAC University publication.</p>
+</section>
+
+<div id="cine" aria-hidden="true"><b></b><b></b><p id="cap"></p></div>
+<button id="stopfilm" type="button" hidden>Stop film</button>
+
+<div id="veil">
+  <div id="load">
+    <p lang="bn" id="bn">ব্র্যাক বিশ্ববিদ্যালয়</p>
+    <p id="msg">Building the city</p>
+    <div id="track"><i></i></div>
+  </div>
+</div>
+</body>
+</html>
