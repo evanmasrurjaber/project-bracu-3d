@@ -1,17 +1,15 @@
-# Publishes the campus as a web page when you start it by hand from the Actions tab. Turn it on once under Settings > Pages > Source: GitHub Actions.
-name: Publish the campus
+# The campus lives at https://bracu3d.pages.dev/. This keeps the first address, evanmasrurjaber.github.io/project-bracu-3d, as a page that forwards there.
+# It only has to run again when .github/moved changes. How to publish a new version of the campus: docs/HANDOVER.md
+name: Forward the first address
 on: { workflow_dispatch: {} }
 permissions: { contents: read, pages: write, id-token: write }
 jobs:
-  publish:
+  forward:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: cd web && npm ci && npm run build:site
       - uses: actions/upload-pages-artifact@v3
-        with: { path: web/site }
+        with: { path: .github/moved }
       - id: go
         uses: actions/deploy-pages@v4

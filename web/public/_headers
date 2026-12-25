@@ -1,0 +1,7 @@
+# Cloudflare Pages: browsers may keep the model files, their addresses change with every version (vite.config.js)
+/data/*
+  Cache-Control: public, max-age=2592000
+/assets/*
+  Cache-Control: public, max-age=2592000
+/fonts/*
+  Cache-Control: public, max-age=2592000

@@ -27,7 +27,7 @@ read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an o
 
 ## Open it
 
-**In your browser:** https://evanmasrurjaber.github.io/project-bracu-3d/ (the campus appears after about 12 MB; climbing plants, fine surfaces and the other times of day follow while you look around, 32 MB in all).
+**In your browser:** https://bracu3d.pages.dev/ (the campus appears after about 12 MB; climbing plants, fine surfaces and the other times of day follow while you look around, 32 MB in all).
 
 **From a copy on your computer, Windows, nothing to install:** double-click `Open the campus.bat`. It starts a small local web server and opens your browser.
 

@@ -39,8 +39,16 @@ first picture; then the climbing plants, the fine relief of the surfaces and the
 as a few models and a planting list, and the browser puts the copies together (`trees.js`), so more trees of the same kinds cost almost nothing to load. New
 detail that is not needed from the air belongs into the later part. `node tools/load-test.mjs 1 - - web/site` shows what a visitor with 1 MB per second sees.
 
-The campus is online at https://evanmasrurjaber.github.io/project-bracu-3d/. A push does not change that page: start *Publish the campus* by hand on the
-Actions tab (or `gh workflow run pages.yml`) once the new version is checked.
+The campus is online at https://bracu3d.pages.dev/ (Cloudflare Pages, project `bracu3d`, in the owner's Cloudflare account; it has a server in Dhaka and is
+much faster there than GitHub). A push does not change that page. Once a new version is checked, publish it from a computer whose owner has signed in with
+`npx wrangler login`:
+
+```
+cd web && npm run build:site && npx wrangler pages deploy site --project-name bracu3d --branch main
+```
+
+No file may be larger than 25 MB there. `web/public/_headers` lets browsers keep the model files; their addresses change with every version. The first address
+on GitHub only forwards (`.github/moved`).
 
 `campus.py` and `site_ground.py` take two seconds, so change, run, look, repeat. For a quick look without the viewer:
 
