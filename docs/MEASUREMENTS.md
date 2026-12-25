@@ -66,7 +66,11 @@ Track oval: outer X 22.9..58.7, Y 35.9..-49.7; inner X 31.4..50.3, Y 30.4..-44.1
 - main gate posts 1.17, 6.66, 15.70, 21.0 and 24.6 m from its north end (cars out, buses, cars in, walkers)
 - south portal: piers X 31.1-31.9 and 36.75-37.3, front Y -65.0; garden terrace 6.35 m high between walls X 37.3 and 44.25, to Y -84
 - south pool water -0.20, floor about 0.75 m lower; garden path -0.55 and -0.92, three pairs of steps X 21.1-26.7 up to 0
-- sunken court X 21.8..29.4, Y -71.6..-64.3, floor -0.42; frangipani planter at (25.3, -68)
+- sunken court X 21.7..29.45, Y -71.6..-64.0 (from the architect's photograph, camera solved with the floor plan: 1497 px focal length at 2000 px width, from
+  (23.27, -76.22, 1.25)): wall 0.22 thick with its top at +0.12, bench along the inside with its front 0.62 from the outer edge (0.79 in the north) and its top
+  at -0.015, floor -0.455, 6 cm shadow gap below the bench; round planter at (25.6, -67.6), seat ring radius 1.52, upper drum radius 1.07 up to +0.44; steps to
+  the plaza between Y -69.1 and -66.24 at X 29.22, 29.79 and 30.36. Floor painted with petals (photograph from the roof)
+- wall between the south pool and the walkway: Y -74.36..-74.0, top at +0.35
 - north garden 0.75 m below the plaza; ponds at -1.2 and -1.9
 - main drive: chevron-jointed bus lane between two planted islands, car loop north, lane south, covered walkway (roof 3.70) along Y -78.3
 - west drive: from (-110.6, 72.4) to the passage X -91..-82.6, Y 68.7..73.3 through the green-roofed block (10.2 m high)

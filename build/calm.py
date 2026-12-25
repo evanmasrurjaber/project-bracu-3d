@@ -1,5 +1,5 @@
 import numpy as np
-IT = dict(soffit=7, deck=4, inner=3, brick=2, concrete=2, turf=2, ribs=2, void=3, panel=2, jali=2, garden=2, precast=1, steel=1, track=2)
+IT = dict(courtcon=2, courtfloor=2, soffit=7, deck=4, inner=3, brick=2, concrete=2, turf=2, ribs=2, void=3, panel=2, jali=2, garden=2, precast=1, steel=1, track=2)
 def calm(E, have, p, n, f, o, it):
     """Takes the grain out of the baked light. Corners hidden inside other parts read exactly zero: they count as missing and are
     filled from their neighbours. Corners that share a place and direction share their light, then neighbours are blended a little."""

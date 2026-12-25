@@ -14,8 +14,7 @@ read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an o
 | ![The lake under the building](docs/images/lake.jpg) | ![The campus at night](docs/images/night.jpg) |
 | ![The walkway between the ponds](docs/images/pond-walkway.jpg) | ![The entrance drive and the bus ramp to the basement](docs/images/drive.jpg) |
 | ![The lawn on the roof](docs/images/lawn.jpg) | ![The green wall of the south court](docs/images/green-walls.jpg) |
-
-![The campus with the Hatirjheel arch bridge behind it, through a long lens](docs/images/bridge.jpg)
+| ![The sunken court with its painted floor and concrete benches](docs/images/court.jpg) | ![The campus with the Hatirjheel arch bridge behind it, through a long lens](docs/images/bridge.jpg) |
 
 ## What it shows
 
@@ -28,7 +27,7 @@ read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an o
 
 ## Open it
 
-**In your browser:** https://evanmasrurjaber.github.io/project-bracu-3d/ (about 50 MB on the first visit, so give it a moment).
+**In your browser:** https://evanmasrurjaber.github.io/project-bracu-3d/ (the campus appears after about 12 MB; climbing plants, fine surfaces and the other times of day follow while you look around, 32 MB in all).
 
 **From a copy on your computer, Windows, nothing to install:** double-click `Open the campus.bat`. It starts a small local web server and opens your browser.
 
@@ -47,6 +46,7 @@ A graphics card is recommended. On modest laptops the picture lowers its resolut
 | Place names at the bottom | Fly there on a clear path through the air |
 | Left drag | Turn, move or zoom, as chosen with Orbit, Pan or Zoom on the right |
 | Right drag, or Shift + drag | Move sideways |
+| Two fingers on a trackpad | Turn the view |
 | Wheel or pinch, `+` `-` | Zoom |
 | `W A S D`, `Q E` | Move, turn |
 | `N` `T` `R` | Face north, look straight down, back to the chosen view |

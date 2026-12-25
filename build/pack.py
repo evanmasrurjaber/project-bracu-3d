@@ -46,7 +46,13 @@ for dx in (-1, 0, 1):
     for dy in (-1, 0, 1):
         for dz in (-1, 0, 1): h_ = ((_q[:, 0]+dx)*1000+_q[:, 1]+dy)*1000+_q[:, 2]+dz; w_ = np.minimum(np.searchsorted(_u, h_), len(_u)-1); ok_ = _u[w_] == h_; S_[ok_] += _m[w_[ok_]]; N_[ok_] += _n[w_[ok_]]
 g_ = N_ > 4; bl[g_, :4] = np.clip(S_[g_]/N_[g_, None]*1.12+6, 10, 150)
-mats['bark'] = [(c['bP'], c['bN'], c['bF'], bl)]
+# ---- trees: many copies of a few models. The viewer puts the copies together itself (web/src/trees.js); stored are the models, the planting list and the
+# light of every corner and leaf, in the order of flora_cards() in bake.py
+import flora; TR = np.concatenate([np.load(R+f'/data/{k}_leaf.npz')['trees'] for k in ('campus', 'ground')]); pro, pl = flora.prototypes(), flora.place(TR); keys = sorted({k for k, _, _ in pl}); MD = []
+for i, k in enumerate(keys):
+    p, n, f = pro[k][0].build(1e9)['bark']; s = float(np.abs(p).max()); V = np.zeros(len(p), dtype=[('p', '<i2', 4), ('n', '<i2', 4)]); V['p'][:, :3] = np.round(p/s*32767); V['n'][:, :3] = np.round(n*32767); MD.append(dict(scale=s, v=dump(f'tree{i}_v', V), i=dump(f'tree{i}_i', f.astype(np.uint32).ravel()), c=dump(f'tree{i}_c', pro[k][1].astype(np.float32))))
+assert sum(MD[keys.index(k)]['v']['n'] for k, _, _ in pl) == len(c['bP']) and sum(MD[keys.index(k)]['c']['n'] for k, _, _ in pl) == len(c['crowns']), 'cards.npz is older than the trees: run the light calculation'
+man['trees'] = dict(models=MD, list=[[keys.index(k), round(a, 7), *(round(float(v), 4) for v in t)] for k, a, t in pl], light=dump('treelight', bl))
 for m, L in sorted(mats.items(), key=lambda k: -sum(len(x[2]) for x in k[1])):
     o = 0; P, N, F, Q = [], [], [], []
     for p, n, f, l in L: P.append(p); N.append(n); F.append(f+o); Q.append(l); o += len(p)
@@ -89,7 +95,7 @@ V = np.zeros(ln, dtype=[('p', '<u2', 3), ('sr', '<u2'), ('r', 'i1', 3), ('su', '
 cell = np.floor(C[:, :3]/1.6).astype(np.int64); key = (cell[:, 0]*1000003+cell[:, 1])*1000003+cell[:, 2]; _, g_ = np.unique(key, return_inverse=True); g_ = g_.ravel(); ng = g_.max()+1
 for i in range(4):
     b_ = V['l'][:, i].astype(float); ok_ = b_ > 6; s_ = np.bincount(g_[ok_], b_[ok_], ng); c_ = np.bincount(g_[ok_], minlength=ng); av = np.where(c_ > 0, s_/np.maximum(c_, 1), 0)[g_]; glob = np.median(b_[ok_]) if ok_.any() else 40; V['l'][:, i] = np.clip(np.where(b_ < .45*av, .45*b_+.55*av, np.where((b_ < 6) & (av < 6), glob*.35, b_)), 0, 255)
-o = np.random.default_rng(2).permutation(ln); man['cards'] = dump('cards', V[o])                # shuffled, so drawing the first part gives an even thinner version for weak devices
+ng_ = len(c['greens']); man['cards'] = dump('cards', V[:ng_]); man['trees']['crowns'] = dump('crownlight', np.ascontiguousarray(V['l'][ng_:]))          # wall greens and shrubs; of the tree leaves only the light
 L = np.concatenate([np.load(R+f'/data/lamps_{k}.npy') for k in ('campus', 'ground', 'city')]); man['lamps'] = dump('lamps', L.astype(np.float32)); man['sign'] = np.load(R+'/data/gate_sign.npy').round(4).tolist()
 man['jets'] = np.load(R+'/data/jets.npy').round(3).tolist()
 import shapely; from shapely import wkt                      # small map of the south pools: red = closeness to a bubbler, green = water

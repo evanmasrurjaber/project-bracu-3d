@@ -66,6 +66,7 @@ Z['garden'] = Z['garden'].union(site.difference(used)).buffer(0)
 BASE = {'garden': .10, 'drive': -.04, 'promen': -.04, 'redband': -.04, 'rough': .02, 'field': .03}; NAME = {'path': 'alpana', 'npath': 'conpath', 'slabbed': 'plaza', 'way': 'zig', 'conpath2': 'conpath', 'redpave': 'paver'}
 for k, p in Z.items():
     if k in ('water', 'box', 'chev', 'ramps'): continue
+    if k == 'garden': p = p.difference(sbox(18.3, -74.37, 31.42, -73.97))          # the pool wall stands here, not soil
     nz = p.intersection(NREG)
     if nz.area > 1e-3: G.drape(NAME.get(k, k), nz, lambda x, y, b=0. if k in ('promen', 'redband') else BASE.get(k, 0.): b+Hn(x, y), 1.); p = p.difference(NREG)
     rest = p
@@ -122,7 +123,7 @@ def carramp(P, zend, east=.95, west=.45):
 CR = [carramp(RA, -3.75), carramp(RB, -4.6)]
 G.prism(VENT.difference(VENT.buffer(-.28, join_style='mitre')), -.2, 1.05, 'concrete', 'concrete'); G.prism(VENT.buffer(-.28, join_style='mitre'), .82, .86, None, 'grate')
 ZWS, ZWN, ZWB = -.20, -1.20, -1.90                       # water levels: south pools, half-moon pond, round pond
-G.flat('water', WATER.difference(WN), ZWS, True, 3); G.flat('pond', HM, ZWN, True, 3); G.flat('pond', BP, ZWB, True, 3); G.flat('poolbed', WATER.difference(WN), -.95, True, 4); G.flat('garden', WN, -2.6, True, 6)
+G.flat('water', WATER.difference(WN).difference(sbox(29.3, -69.3, 31.728, -65.8)), ZWS, True, 3); G.flat('pond', HM, ZWN, True, 3); G.flat('pond', BP, ZWB, True, 3); G.flat('poolbed', WATER.difference(WN), -.95, True, 4); G.flat('garden', WN, -2.6, True, 6)
 def rim(P, z0, z1, m='precast'):                        # upright edges round a pond, facing the water (also round bridges and planters standing in it)
     for q in shapely.get_parts(P):
         q = shapely.geometry.polygon.orient(q, 1)
@@ -130,7 +131,7 @@ def rim(P, z0, z1, m='precast'):                        # upright edges round a 
 rim(WATER.difference(WN), -1., 0.); rim(HM, -1.6, -.72)
 gar = shapely.union_all([LOWS, LOWE]); cur = W2.buffer(.34, join_style='mitre').difference(W2).intersection(gar.buffer(.5)).difference(shapely.union_all([W1, sbox(18.4, -80, 40, -70)])); G.prism(cur, -1.0, -.05, 'concrete', 'concrete'); LOWWALL = cur          # low wall between the pool and the sunken path
 for i, (x0, x1) in enumerate(((21.1, 21.5), (21.5, 23.7), (23.7, 24.1), (24.1, 26.3), (26.3, 26.7), (26.7, 26.73))): z = -.92+(i+1)*.153; G.box('alpana' if i % 2 else 'conpath', x0, -76.66, -1.1, x1, -74.32, z); G.box('stepy', x0-.004, -76.62, z-.05, x0+.05, -74.36, z+.004)
-G.box('concrete', 18.35, -74.36, -1.1, 26.7, -74.0, .02)
+G.box('concrete', 18.35, -74.36, -1.1, 31.35, -74.0, .35)          # wall between the pool and the walkway, height from the architect's photograph
 for i in range(2): G.box('plaza', 12.9, -54.95-i*.42, -1.1, 17.86, -54.6-i*.42+.07, -.55-(i+1)*.185)
 for xa_, xb_ in ((-63, -33.42), (-23.18, 8.6)):          # broad concrete steps down to the garden, with a gap for the apron
     for i in range(6): z_ = -.04-.71*(i+1)/7; G.box('plaza', xa_, 58.05+i*.38, -1.0, xb_, 58.05+(i+1)*.38, z_, 'xXYZ')
@@ -239,9 +240,18 @@ leaves(sbox(Wx-.3, -75.6, Ex+.3, -72.0), 6.4, 9, (.7, 1.3), 1, 1.3); hang(Wx+.2,
 for x, y in ((42.9, -67.6), (43.6, -69.0), (38.6, -68.4)): G.box('brick', x-.3, y-.3, 0, x+.3, y+.3, 5.95, 'xXyY')
 for k, (y0, y1) in enumerate(((-66.2, -64.0), (-64.0, -61.8), (-61.8, -59.6))): G.box('concrete', Wx+Tk, y0, 0, Ex, y1, .45+.45*k)
 G.box('lawnbox', Wx+Tk, -83.6, .1, Ex, -74.6, .12, 'Z'); G.box('nameboard2', 31.35, -66.9, .1, 31.47, -66.1, 2.9); G.box('steel', 31.25, -66.95, 0, 31.57, -66.05, .1)
-# sunken court on the pool with a frangipani in a round planter, reached by three broad slabs from the brick plaza
-q = COURTZ; r = q.buffer(-.5, join_style='mitre'); G.prism(q.difference(r), -1.0, .14, 'conpath', 'conpath'); G.flat('alpana', r, -.42, True, 2); G.box('conpath', 28.4, -70.4, -.42, 28.95, -66.4, -.14); G.box('conpath', 29.35, -70.5, -.6, 31.4, -66.2, .015)
-G.cyl('conpath', 25.3, -68.0, 1.62, -.42, .0, 40, cap=True); G.cyl('conpath', 25.3, -68.0, .98, .0, .95, 36, r1=1.16); G.cyl('garden', 25.3, -68.0, 1.05, .8, .82, 24, cap=True); TREES.append((25.3, -68.0, .75, 4.4, 5)); leaves(shapely.Point(25.3, -68.0).buffer(.95), .8, 7, (.35, .6)); an = np.linspace(0, 2*np.pi, 37); G.strip('conpath', np.c_[25.3+1.16*np.cos(an), -68+1.16*np.sin(an), np.full(37, .95)], np.c_[25.3+1.02*np.cos(an), -68+1.02*np.sin(an), np.full(37, .95)], False)
+# sunken court on the pool, measured from the architect's photograph (camera solved with the floor plan, about 5 cm exact) and two newer photographs: a
+# thin wall all round, a concrete bench 44 cm high along its inside, a round planter whose low ring is a second seat, three steps up to the brick plaza
+PX_, PY_, CT_, CB_, CF_ = 25.6, -67.6, .12, -.015, -.455; O_ = sbox(21.72, -71.6, 29.45, -63.985); I_ = sbox(21.94, -71.38, 29.23, -64.205); GAP_ = sbox(29.0, -69.1, 32.0, -66.24)
+w_ = shapely.union_all([O_.difference(I_), sbox(29.2, -66.24, 31.72, -65.72), sbox(29.2, -69.42, 31.72, -69.1)]).difference(GAP_); G.prism(w_, -1.0, CT_-.02, 'courtcon', 'courtcon'); G.prism(w_.buffer(-.02, join_style='mitre'), CT_-.02, CT_, 'courtcon', 'courtcon')
+def ring_(a, b, c): return shapely.union_all([sbox(21.92, -71.4, 22.345-a, -64.185), sbox(21.92, -64.665+a, 29.25, -64.185), sbox(21.92, -71.4, 29.25, -70.93-a), sbox(28.74+a, -66.225+b, 29.25, -64.185), sbox(28.74+a, -71.4, 29.25, -69.115-b)])
+b_ = ring_(0, 0, 0); G.prism(b_, CF_+.06, CB_-.015, 'courtcon', 'courtcon', 'courtcon'); G.prism(b_.buffer(-.015, join_style='mitre'), CB_-.015, CB_, 'courtcon', 'courtcon', None, .8); G.prism(ring_(.07, .06, 0), CF_-.1, CF_+.075, 'courtcon')
+G.flat('courtfloor', I_.difference(ring_(.07, .06, 0)).difference(shapely.Point(PX_, PY_).buffer(1.45)), CF_, True, .45)
+for x0, x1, z_ in ((29.22, 29.79, -.30), (29.79, 30.36, -.145), (30.36, 31.74, .012)): G.box('courtcon', x0, -69.12, -1.0, x1, -66.22, z_, 'xZ')
+an = np.linspace(0, 2*np.pi, 49); C_ = lambda r, z: np.c_[PX_+r*np.cos(an), PY_+r*np.sin(an), np.full(49, z)]
+G.cyl('courtcon', PX_, PY_, 1.524, CF_+.06, CB_-.02, 48); G.strip('courtcon', C_(1.524, CB_-.02), C_(1.50, CB_), False); G.strip('courtcon', C_(1.50, CB_), C_(1.04, CB_), False); G.strip('courtcon', C_(1.44, CF_+.06), C_(1.524, CF_+.06), False); G.cyl('courtcon', PX_, PY_, 1.45, CF_-.05, CF_+.08, 48)
+G.cyl('courtcon', PX_, PY_, 1.074, CB_-.05, .42, 48); G.strip('courtcon', C_(1.074, .42), C_(1.05, .44), False); G.strip('courtcon', C_(1.05, .44), C_(.97, .44), False); G.strip('courtcon', C_(.97, .44), C_(.97, .34), False); G.cyl('garden', PX_, PY_, 1.0, .34, .37, 24, cap=True)
+TREES.append((PX_, PY_, .36, 3.2, 5)); leaves(shapely.Point(PX_, PY_).buffer(.95), .34, 7, (.35, .6))
 
 # ---------------------------------------------------------------- north-west service block with the green roof
 def pb(P, h, m='brick'): q = pg(P); G.prism(q, 0, h, m, 'concrete'); return q
@@ -423,7 +433,7 @@ glow(13.7, 12.55, 3.0, 8.6, 2.6, (0, -1, 0), -.018); glow(28.45, -33.8, 9.4, 13.
 for y in np.arange(-54, 5, 6.): lamp(34.2, y, 2.92, .5, .07, k=.8); lamp(34.2, y, 5.97, .5, .07, k=.7); lamp(40.4, y, 12.2, .16, .16, k=.8)       # decks and tall void of the brick spine
 for z in (2.86, 5.92, 9.0): lamp(34.3, -62.6, z, .6, .08, k=1.3)                                                     # portal decks
 for y in (-60.0, -64.0, -68.6): lamp(41.0, y, 5.9, .5, .07, k=1.1)
-lamp(24.0, -67.4, .16, .12, .12, (.35, -.12, 1.), 1.6); lamp(25.2, -51.72, 2.8, .30, .09, (0, .75, -.75), -2.4)            # frangipani spot; floodlight on the booth
+lamp(24.95, -67.25, .41, .12, .12, (.25, -.12, 1.), 1.6); lamp(25.2, -51.72, 2.8, .30, .09, (0, .75, -.75), -2.4)            # frangipani spot; floodlight on the booth
 for x in (20.4, 17.3, 14.2): lamp(x, -76.38, 2.0, .09, .14, (0, 1, .25), 1.1)                                             # three wall lamps at the end of the lake
 for x, y, dx, dy, k in ((11.2, -39.5, .5, .2, 1.5), (10.4, -28.0, .5, .1, 1.1), (-20.7, 81.4, -.3, -.4, -1.7), (-38.0, 70.5, .3, .3, -1.2), (8.2, 71.5, -.4, .2, -1.1), (-66.0, 47.5, .4, -.3, -1.0)): lamp(x, y, .22+lev(x, y), .16, .16, (dx, dy, 1.), k)       # garden spots under trees
 for x0_, x1_, ys_, yn_, ze_ in CR: [lamp((x0_+x1_)/2, yn_+d_, -.98, .07, .7, k=-1.) for d_ in (2.5, 7.5)]; [lamp(x1_-.02, ys_+(yn_-ys_)*u_, .2, .07, .20, (-1, 0, -.35), -.7) for u_ in (.35, .65, .92)]

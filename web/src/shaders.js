@@ -115,6 +115,14 @@ void main(){
       float in_=1.-smoothstep(-w,w,d+.030); fill=mix(fill,pc,in_); fk=max(fk,in_); L=max(L,(1.-smoothstep(.012,.012+w,abs(d)))*step(g.y,.45)); L=max(L,(1.-smoothstep(.009,.009+w,abs(length(b-vec2(0.,-.17))-.105)))*in_); L=max(L,(1.-smoothstep(.034,.034+w,length(b-vec2(0.,-.17))))*in_);
       vec2 e=f-vec2(.52,.10); float rr=length(e),an=atan(e.y,e.x); float sp=abs(fract((rr/.115)-an/6.2831853)-.5)*.115; L=max(L,smoothstep(.0575-.020-w,.0575-.006,sp+.0)*step(rr,.24)*step(.03,rr)*(1.-fk)); vec2 e2=f+vec2(.50,.46); float r2=length(e2); L=max(L,(1.-smoothstep(.012,.012+w,abs(r2-.15)))*step(-e2.x,.08)); L=max(L,1.-smoothstep(.026,.026+w,length(f-vec2(-.42,.36)))); }
     alb=mix(g0,fill*wn*1.05,fk*k); alb=mix(alb,vec3(.66,.65,.61)*wn,clamp(L,0.,1.)*k); alb=mix(alb,g0*vec3(1.06,.94,.92)*1.08,(1.-k)*.7); }
+#elif MAT==36
+  { // painted floor of the sunken court (photo from the roof): rows of petals in red, yellow and dark blue with white outlines, curls and a row of scales towards the benches
+    vec2 p=P.xy-vec2(25.54,-67.8),b=vec2(3.2,3.13)-abs(p); float e=min(b.x,b.y),w=(fwidth(p.x)+fwidth(p.y))*.45,k=clamp(1.35-w*5.5,0.,1.),wn=.72+.30*fbm(uv*2.6),L=0.,fk=0.; vec3 fill=vec3(0.),g0=alb*(.80+.34*fbm(uv*.8+2.));
+    float in0=smoothstep(.60,.66,e); for(int j=0;j<2;j++){ vec2 s=vec2(.60,.40),q=p/s+vec2(float(j)*.5,float(j)*.25); vec2 i=floor(q),f=(q-i-.5)*s; float h=h21(i+float(j)*31.),sd=mod(i.y+i.x,2.)*2.-1.,a=sd*(.62+.35*h),c=cos(a),n=sin(a); vec2 g=mat2(c,-n,n,c)*f; const float l=.232,m=.085,R=(l*l+m*m)/(2.*m); float d=length(vec2(abs(g.x)+R-m,g.y))-R;
+      float t=h21(i*1.7+float(j)*5.+3.); vec3 pc=t<.40?vec3(.40,.030,.045):t<.76?vec3(.58,.37,.045):t<.92?vec3(.035,.12,.20):vec3(.12,.24,.16); float a_=(1.-smoothstep(-w,w,d+.012))*in0; fill=mix(fill,pc,a_); fk=max(fk*step(.5,1.-a_)+a_,a_); L=max(L*(1.-a_),(1.-smoothstep(.0105,.0105+w,abs(d)))*in0);
+      vec2 o=f-vec2(sd*-.17,.10); float r=length(o),an=atan(o.y,o.x*sd),sp=abs(fract(r/.052-an/6.2831853)-.5)*.052; L=max(L,smoothstep(.026-.013-w,.026-.004,sp)*step(r,.088)*step(.012,r)*(1.-fk)*in0*step(.35,h)); }
+    float u=(b.x<b.y?p.y:p.x)/.30,v=fract(u)-.5; vec2 z=vec2(v*.30/.125,(e-.36)/.215); float ds=(length(z)-1.)*.125,row=step(.33,e)*step(e,.66); L=max(L,(1.-smoothstep(.010,.010+w,abs(ds)))*row); float y=(1.-smoothstep(-w,w,ds+.035))*row,h=h21(vec2(floor(u),b.x<b.y?1.:2.)); fill=mix(fill,h<.5?vec3(.07,.21,.24):vec3(.30,.33,.33),y); fk=max(fk,y);
+    alb=mix(g0,fill*wn*1.05,fk*k*.94); alb=mix(alb,vec3(.68,.67,.63)*wn,clamp(L,0.,1.)*k); alb=mix(alb,g0*vec3(1.02,.90,.84),(1.-k)*.6*in0); }
 #elif MAT==11
   { alb*=.82+.36*fbm(uv*.6); }
 #elif MAT==12
@@ -150,7 +158,7 @@ void main(){
     vec2 q=P.xy/.25; q.x+=.5*mod(floor(q.y),2.); vec2 id=floor(q),f=fract(q)-.5; float fw=max(fwidth(q.x),fwidth(q.y)),d=length(f*vec2(1.,1.08)),n=h21(id),h=1.-smoothstep(.27+.05*n-fw*.5,.33+.05*n+fw*.5,d); h=mix(h,.40,clamp(fw*1.8-.55,0.,1.)); float worn=fbm(P.xy*.33+4.); vec3 gr=vec3(.085,.135,.030)*(.65+.7*fbm(P.xy*2.7)),co=alb*(.80+.30*n)*(.80+.35*fbm(P.xy*.9)); alb=mix(co,gr,h*smoothstep(.08,.45,worn+.25)); alb=mix(alb,gr*1.1,smoothstep(.62,.80,worn)*.65); }
 #elif MAT==33
   { // driveways and ramps: plain cast concrete, cloudy and a little worn, without any pattern (photos of the gate and the entrance)
-    vec2 p=P.xy; alb*=.79+.27*fbm(p*.16+3.)+.13*fbm(p*.9+11.); alb*=.95+.10*fbm(p*4.7); alb=mix(alb,alb*vec3(.80,.79,.77),smoothstep(.55,.85,fbm(p*.37+21.))*.6); float fw=max(fwidth(p.x),fwidth(p.y)); alb*=mix(1.,.90+.20*h21(floor(p*150.)),clamp(1.2-fw*110.,0.,1.)*.55); }
+    vec2 p=uv; alb*=.79+.27*fbm(p*.16+3.)+.13*fbm(p*.9+11.); alb*=.95+.10*fbm(p*4.7); alb=mix(alb,alb*vec3(.80,.79,.77),smoothstep(.55,.85,fbm(p*.37+21.))*.6); float fw=max(fwidth(p.x),fwidth(p.y)); alb*=mix(1.,.90+.20*h21(floor(p*150.)),clamp(1.2-fw*110.,0.,1.)*.55); }
 #elif MAT==31
   { // washed-pebble concrete poured in large panels: joints, uneven panels, damp stains, pebbles close up
     vec2 p=P.xy,q=vec2(p.x/3.6,p.y/2.9+.13),id=floor(q); float g=max(line1(q.x,.0042),line1(q.y,.0052)),r=h21(id),fw=max(fwidth(p.x),fwidth(p.y)); alb*=.93+.14*r; alb*=.72+.50*fbm(p*.21+r*1.2);

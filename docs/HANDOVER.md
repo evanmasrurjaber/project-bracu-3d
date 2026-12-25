@@ -23,12 +23,21 @@ PY site_ground.py   everything on the ground -> data/ground.npz, ground_leaf.npz
 PY city.py          the white city           -> data/city_mesh.npz                                   (from data/city*.json|npz)
 ./bake_all.sh 96 afternoon night sunset morning     light for every corner, leaf and the ground (Cycles)
 PY pack.py          -> data/pack
-node encode.mjs geo   ;   node encode.mjs maps   ;   node encode.mjs pics     -> web/public/data
+node encode.mjs geo   ;   node encode.mjs maps   ;   node encode.mjs pics     -> web/public/data, split in the order a visitor needs it
 PY walk.py          where visitors can walk and how high the floor is
 PY fly.py           what is solid, in 2.5 m cells: the viewer plans its flights between places through the free ones
 PY check_floor.py   looks for gaps in the campus floor; run it after every change of the ground
 cd ../web && npm run build                              -> web/dist, a folder that any web server can host
 ```
+
+After a small change in one place the light can be recalculated there alone, in about a minute: `rebake.py` keeps the light of every corner that did not
+move. Copy the files it names into `data/bake/prev` before the change, then run it once for each time of day, followed by `maps.py`, `pack.py` and `encode.mjs`.
+It refuses when the plants changed, because then the random numbers shifted for the whole campus.
+
+What the browser loads (`web/src/data.js`): first `campus.bin`, `city.bin`, the light of one time of day and the colour pictures, about 12 MB, enough for the
+first picture; then the climbing plants, the fine relief of the surfaces and the light of the other three times of day (`rest()` in `main.js`). Trees are stored
+as a few models and a planting list, and the browser puts the copies together (`trees.js`), so more trees of the same kinds cost almost nothing to load. New
+detail that is not needed from the air belongs into the later part. `node tools/load-test.mjs 1 - - web/site` shows what a visitor with 1 MB per second sees.
 
 The campus is online at https://evanmasrurjaber.github.io/project-bracu-3d/. A push does not change that page: start *Publish the campus* by hand on the
 Actions tab (or `gh workflow run pages.yml`) once the new version is checked.
@@ -58,6 +67,7 @@ latitude and longitude. Drawing and photo scales are in `docs/MEASUREMENTS.md`.
 | `pose.py`, `croppose.py` | find the camera of a photograph and render the model from exactly there |
 | `web/src/shaders.js`, `engine.js` | materials (`CAMPUS` table: colour, roughness, pattern number), water, night windows, picture finishing |
 | `web/src/main.js`, `life.js`, `camera.js`, `path.js` | places, labels, film shots; people, cars and buses; controls; flights through open air |
+| `web/src/traffic.js`, `trees.js` | lanes and distances of cars and buses (test: `node tools/traffic-test.mjs`); copies of the tree models |
 | `tools/sheet.mjs` | many viewer pictures on one sheet, the quickest way to check a change from all sides |
 
 ## 4. What to improve next, in this order
@@ -98,6 +108,9 @@ Spend the effort on surfaces, light and details instead.
   their neighbours. Keep `data/bake/trapped.npy` out of the way when geometry changes (it is rebuilt when the number of corners changes).
 - One Blender process per time of day; memory is not returned between bakes.
 - `three.js` needs geometry and light from the same run. If the ground is black or colours are scrambled, pack and encode again.
+- Blender calculates the light of one time of day per run. A second one in the same process comes out black.
+- Surfaces marked `g: 1` in `engine.js` take their light from the overhead map at 3 cm above the ground. Anything lower or higher (benches, walls, sunken floors)
+  needs a material without it, or it gets dark smears.
 - Map data fetched again from OpenStreetMap brings e-mail addresses and telephone numbers with it (`email`, `phone`, `fax`, `contact:*`). Remove those
   tags before a commit; the model does not use them.
 
