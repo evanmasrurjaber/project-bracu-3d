@@ -25,5 +25,6 @@ gz = int((0-O[2])/S); occ[:gz] = True; occ[gz, :, :] = False          # below gr
 for f in ('ground.npz',):                             # but walls, trunks and planters in that layer count
     d = np.load(R+'/data/'+f)
     for k in d.files:
-        if k.startswith('P_') and k[2:] in ('concrete', 'brick', 'jali', 'bark', 'annexwall', 'brickred', 'shedwall', 'sheetgrey'): T = d[k][d['F_'+k[2:]]].astype(float); T = T[T[:, :, 2].max(1) > 1.2]; tris(T)
+        if k.startswith('P_') and k[2:] in ('concrete', 'brick', 'jali', 'doorred', 'bark', 'annexwall', 'brickred', 'shedwall', 'sheetgrey'): T = d[k][d['F_'+k[2:]]].astype(float); T = T[T[:, :, 2].max(1) > 1.2]; tris(T)
+for x0, x1 in ((-44.6, -31.8), (-22., -4.8), (4.9, 22.2)): i0, j0, k0 = np.round((np.array([x0, 5., 0.])-O)/S).astype(int); i1, j1, k1 = np.round((np.array([x1, 48.5, 12.4])-O)/S).astype(int); occ[k0:k1, j0:j1, i0:i1] = True          # closed halls
 np.packbits(occ.ravel()).tofile(R+'/web/public/data/fly.bin'); json.dump(dict(n=N.tolist(), o=O.tolist(), s=S), open(R+'/web/public/data/fly.json', 'w')); print('solid cells', int(occ.sum()), 'of', occ.size, os.path.getsize(R+'/web/public/data/fly.bin')//1024, 'kB')

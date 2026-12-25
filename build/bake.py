@@ -1,6 +1,6 @@
 """Light bake with Cycles. For every vertex and every leaf card: sky light + all bounced light, without the direct sun
 (the viewer adds the sun itself, with sharp shadows). At night everything is baked, lamps included.
-blender -b --factory-startup -P bake.py -- [--spp 96] [--only afternoon] [--test]"""
+blender -b --factory-startup -P bake.py -- [--spp 96] [--only afternoon] [--test] [--nomaps]     --nomaps: corners only, for a quick look"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene import *
 import time; T0 = time.time(); A = sys.argv[sys.argv.index('--')+1:]; arg = lambda k, d=None: A[A.index(k)+1] if k in A else d
@@ -51,17 +51,17 @@ def emit(L, col=(1, .70, .40)):
 def flora_cards():
     """All leaf cards (wall greens and tree crowns) and trunks, saved once so the bake and the viewer use the same list."""
     import flora
-    L = np.concatenate([np.load(R+'/data/campus_leaf.npz')['leaf'], np.load(R+'/data/ground_leaf.npz')['leaf']]); gr = flora.cards_from_points(L); TR = np.concatenate([np.load(R+'/data/campus_leaf.npz')['trees'], np.load(R+'/data/ground_leaf.npz')['trees']]); pro = flora.prototypes(); cc, WP, WN, WF = [], [], [], []; o = 0; base = {k: w.build(1e9)['bark'] for k, (w, _) in pro.items()}
+    L = np.concatenate([np.load(R+'/data/campus_leaf.npz')['leaf'], np.load(R+'/data/ground_leaf.npz')['leaf']]); gr = flora.cards_from_points(L); TR = np.concatenate([np.load(R+'/data/campus_leaf.npz')['trees'], np.load(R+'/data/ground_leaf.npz')['trees']]); pro = flora.prototypes(); cc, WP, WN, WF = [], [], [], []; o = 0
     for key, rot, (x, y, z, h) in flora.place(TR):
-        ca, sa = math.cos(rot), math.sin(rot); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); c = pro[key][1].copy()
+        ca, sa = math.cos(rot), math.sin(rot); M = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]]); m = pro[key]; c = m['C'].copy()
         for a in (0, 3, 6): c[:, a:a+3] = c[:, a:a+3]@M*h
-        c[:, 11:14] = c[:, 11:14]@M; c[:, :3] += (x, y, z); cc.append(c); p, n, f = base[key]; WP.append(p@M*h+[x, y, z]); WN.append(n@M); WF.append(f+o); o += len(p)
+        c[:, 11:14] = c[:, 11:14]@M; c[:, :3] += (x, y, z); cc.append(c); p, n, f = m['P'], m['N'], m['F']; WP.append(p@M*h+[x, y, z]); WN.append(n@M); WF.append(f+o); o += len(p)
     np.savez(R+'/data/cards.npz', greens=gr, crowns=np.concatenate(cc).astype(np.float32), bP=np.concatenate(WP).astype(np.float32), bN=np.concatenate(WN).astype(np.float32), bF=np.concatenate(WF).astype(np.uint32))
 
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); flora_cards(); load(R+'/data/campus.npz'); load(R+'/data/ground.npz'); load(R+'/data/city_mesh.npz', True, 'c_')
-    c = np.load(R+'/data/cards.npz'); w = mesh('bark', c['bP'], c['bF']); w.data.materials.append(principled('bark', COL['bark'], .9)); lm = principled('leafsolid', (.075, .15, .025), .8, spec=.1)
-    for k in ('greens', 'crowns'): q = c[k].copy(); q[:, 3:9] *= .62; cardmesh(k, q, lm)
+    c = np.load(R+'/data/cards.npz'); w = mesh('bark', c['bP'], c['bF']); w.data.materials.append(principled('bark', COL['bark'], .9)); lm = leafy('leafsolid', (.15, .30, .05), (.17, .30, .04)); rl = np.random.default_rng(4)
+    for k, part in (('greens', .7), ('crowns', .5)): q = c[k][rl.random(len(c[k])) < part].copy(); q[:, 3:9] *= .62; cardmesh(k, q, lm)          # as much leaf as a real crown has: with every card as a solid board the inside went black
     P, N, idx = gather(); json.dump(idx, open(R+'/data/bake/index.json', 'w')); say(len(P), 'samples')
     TR = R+'/data/bake/trapped.npy'; stamp = [len(P), float(np.abs(P[::97]).sum())]
     if not (os.path.exists(TR) and np.load(TR, allow_pickle=True)[0] == stamp): nb = sum(n for k, (o, n) in idx.items() if k.split('/')[0] in ('campus', 'ground')); b = np.zeros(len(P), bool); b[:nb] = trapped(P[:nb], N[:nb]); q = np.empty(2, object); q[0], q[1] = stamp, b; np.save(TR, q); say('samples hidden behind strips', int(b.sum()))
@@ -80,7 +80,7 @@ if __name__ == '__main__':
         if only and pr['id'] not in only.split(','): continue
         night = pr['id'] == 'night'; [setattr(o, 'hide_render', not night) for o in lamps]; world(pr['sky'], 1., pr['horizon']); m = max(pr['sun']); so = sun(pr['az'], pr['el'], m*math.pi, [v/m for v in pr['sun']], .6)
         if not night: so.light_linking.receiver_collection = nol
-        s.cycles.samples = SPP*(3 if night else 1); s.cycles.use_denoising = False; res = []
+        s.cycles.samples = SPP*(4 if night else 1); s.cycles.use_denoising = False; res = []
         for o, _ in sets: o.hide_render = True
         rec.hide_render = True
         for o, im in sets:
@@ -88,6 +88,7 @@ if __name__ == '__main__':
             for q in bpy.context.selected_objects: q.select_set(False)
             o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}); a = np.empty(im.size[0]*im.size[1]*4, np.float32); im.pixels.foreach_get(a); res.append(a.reshape(-1, 4)[:len(o.data.polygons), :3].astype(np.float16)); o.hide_render = True
         E = np.concatenate(res); E[HID if not TEST else HID[sel]] = 0; say(pr['id'], 'points', E.shape, 'mean', E.mean(0).round(3), 'p5/50/95', np.percentile(E[:, 1].astype(np.float32), [5, 50, 95]).round(3)); np.save(R+f"/data/bake/{'test_' if TEST else ''}{pr['id']}.npy", E)
+        if '--nomaps' in A: bpy.data.objects.remove(so); continue
         rec.hide_render = False; s.cycles.use_denoising = True; s.cycles.samples = 40 if night else 16; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'; s.render.image_settings.color_mode = 'RGB'
         for o in others: o.visible_camera = False
         for tag, size, cx, cy, res_ in (('site', 330, -12, 25, 2560 if False else 2048), ('city', 940, 0, 0, 2048)):

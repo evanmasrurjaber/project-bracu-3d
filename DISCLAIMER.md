@@ -2,7 +2,7 @@
 
 ## Authorship and credit
 
-This project was conceived, directed and first published by **evanmasrurjaber**
+This project was conceived, directed and first published by **Evan Masrur Jaber**
 ([github.com/evanmasrurjaber](https://github.com/evanmasrurjaber)). It is released as open source so that
 others may study it, run it, fork it and improve it.
 
@@ -13,7 +13,7 @@ this project, or publish images, videos, games or other works made with it, you 
 2. show the following credit where your audience will reasonably see it (for example a README, an "About" screen,
    a video description or end credits):
 
-   > Based on Project BRACU 3D, originally created by evanmasrurjaber (https://github.com/evanmasrurjaber)
+   > Based on Project BRACU 3D, originally created by Evan Masrur Jaber (https://github.com/evanmasrurjaber)
 
 3. state clearly what you changed; and
 4. not suggest that the original author endorses you or your version.

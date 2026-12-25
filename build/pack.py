@@ -20,10 +20,16 @@ def light(o, n, chroma=True):
             g = np.maximum(e[:, 1], 1e-4); r, b = np.clip(e[:, 0]/g, .25, 4), np.clip(e[:, 2]/g, .25, 4); q = lambda v: np.clip((np.log2(v)+2)/4*255+.5, 0, 255).astype(np.uint8); out[:, 4+2*i] = q(r); out[:, 5+2*i] = q(b)
     return out
 QP = (-150., -130., -13.)                         # campus box origin; step 5 mm
-from calm import calm, IT
+from calm import calm, IT, SOFT
 def qpos(p, org, step): return np.clip(np.round((p-np.array(org, np.float32))/step), 0, 65535).astype(np.uint16)
 def qn(n): return np.clip(np.round(n*127), -127, 127).astype(np.int8)
 man = dict(maxl=MAXL, campus=dict(org=QP, step=.005, parts=[]), city=dict(org=[-500., -500., -14.], step=.016, parts=[]))
+def turn(F, N, l):
+    """A flat quad is two triangles (a,b,c) (a,c,d). The shared edge goes where the light differs less, otherwise pools of light and
+    contact shadows get diagonal stripes."""
+    F = F.astype(np.int64); M = F.max()+1; k1, k2 = F[:, 0]*M+F[:, 2], F[:, 0]*M+F[:, 1]; s = np.argsort(k2); w = np.minimum(np.searchsorted(k2, k1, sorter=s), len(s)-1); j = s[w]; i = np.flatnonzero(k2[j] == k1); j = j[i]
+    a, b, c, d = F[i, 0], F[i, 1], F[i, 2], F[j, 2]; flat = (np.abs(N[a]-N[c]).max(1) < .01) & (np.abs(N[b]-N[d]).max(1) < .01) & (np.abs(N[a]-N[b]).max(1) < .01); l = l[:, :4].astype(np.int32); t = flat & (np.abs(l[b]-l[d]).sum(1) < np.abs(l[a]-l[c]).sum(1))
+    F[i[t]] = np.stack([a[t], b[t], d[t]], 1); F[j[t]] = np.stack([b[t], c[t], d[t]], 1); return F, int(t.sum()), len(i)
 def dump(name, a): a = np.ascontiguousarray(a); a.tofile(f'{O}/{name}.raw'); return dict(name=name, n=int(a.shape[0]), stride=int(a.nbytes//a.shape[0]))
 # ---- campus + ground, merged by material
 mats = {}
@@ -31,7 +37,7 @@ for tag, f in (('campus', 'campus.npz'), ('ground', 'ground.npz')):
     d = np.load(R+'/data/'+f)
     for k in d.files:
         if k in ('F_poolbed', 'F_pipe'): continue
-        if k.startswith('F_'): calm(E, have, d['P_'+k[2:]], d['N_'+k[2:]], d[k], idx[tag+'/'+k[2:]][0], IT.get(k[2:], 1))
+        if k.startswith('F_'): calm(E, have, d['P_'+k[2:]], d['N_'+k[2:]], d[k], idx[tag+'/'+k[2:]][0], IT.get(k[2:], 1), SOFT.get(k[2:], 0))
         if k.startswith('F_'): mats.setdefault(k[2:], []).append((d['P_'+k[2:]], d['N_'+k[2:]], d[k], light(*idx[tag+'/'+k[2:]])))
 c = np.load(R+'/data/cards.npz'); bl = np.zeros((len(c['bP']), 12), np.uint8); bl[:, :4] = [100, 95, 95, 40]; bl[:, 4:] = 127
 _p, _l = [], []                                    # mean light of all samples in 2.5 m cells, then of the cells around each trunk vertex
@@ -50,14 +56,16 @@ g_ = N_ > 4; bl[g_, :4] = np.clip(S_[g_]/N_[g_, None]*1.12+6, 10, 150)
 # light of every corner and leaf, in the order of flora_cards() in bake.py
 import flora; TR = np.concatenate([np.load(R+f'/data/{k}_leaf.npz')['trees'] for k in ('campus', 'ground')]); pro, pl = flora.prototypes(), flora.place(TR); keys = sorted({k for k, _, _ in pl}); MD = []
 for i, k in enumerate(keys):
-    p, n, f = pro[k][0].build(1e9)['bark']; s = float(np.abs(p).max()); V = np.zeros(len(p), dtype=[('p', '<i2', 4), ('n', '<i2', 4)]); V['p'][:, :3] = np.round(p/s*32767); V['n'][:, :3] = np.round(n*32767); MD.append(dict(scale=s, v=dump(f'tree{i}_v', V), i=dump(f'tree{i}_i', f.astype(np.uint32).ravel()), c=dump(f'tree{i}_c', pro[k][1].astype(np.float32))))
+    m = pro[k]; p, n, f = m['P'], m['N'], m['F']; s = float(max(np.abs(p).max(), np.abs(m['L']).max()/2)); V = np.zeros(len(p), dtype=[('p', '<i2', 4), ('n', '<i2', 4)]); V['p'][:, :3] = np.round(p/s*32767); V['p'][:, 3] = np.round(m['L']/s*16383); V['n'][:, :3] = np.round(n*32767); V['n'][:, 3] = m['K']; MD.append(dict(scale=s, v=dump(f'tree{i}_v', V), i=dump(f'tree{i}_i', f.astype(np.uint32).ravel()), c=dump(f'tree{i}_c', m['C'].astype(np.float32))))          # fourth numbers: length along the limb and kind of bark
 assert sum(MD[keys.index(k)]['v']['n'] for k, _, _ in pl) == len(c['bP']) and sum(MD[keys.index(k)]['c']['n'] for k, _, _ in pl) == len(c['crowns']), 'cards.npz is older than the trees: run the light calculation'
 man['trees'] = dict(models=MD, list=[[keys.index(k), round(a, 7), *(round(float(v), 4) for v in t)] for k, a, t in pl], light=dump('treelight', bl))
+turned = [0, 0]
 for m, L in sorted(mats.items(), key=lambda k: -sum(len(x[2]) for x in k[1])):
     o = 0; P, N, F, Q = [], [], [], []
     for p, n, f, l in L: P.append(p); N.append(n); F.append(f+o); Q.append(l); o += len(p)
-    P, N, F, Q = map(np.concatenate, (P, N, F, Q)); V = np.zeros(len(P), dtype=[('p', '<u2', 4), ('n', 'i1', 4), ('l', 'u1', 12)]); V['p'][:, :3] = qpos(P, QP, .005); V['n'][:, :3] = qn(N); V['l'] = Q
+    P, N, F, Q = map(np.concatenate, (P, N, F, Q)); F, t_, n_ = turn(F, N, Q); turned[0] += t_; turned[1] += n_; V = np.zeros(len(P), dtype=[('p', '<u2', 4), ('n', 'i1', 4), ('l', 'u1', 12)]); V['p'][:, :3] = qpos(P, QP, .005); V['n'][:, :3] = qn(N); V['l'] = Q
     man['campus']['parts'].append(dict(mat=m, v=dump(f'c_{m}_v', V), i=dump(f'c_{m}_i', F.astype(np.uint32).ravel())))
+print('quads', turned[1], 'shared edge turned', turned[0])
 # ---- near city: paper, tin roofs, walls (walls carry window coordinates)
 d = np.load(R+'/data/city_mesh.npz'); co, cs = man['city']['org'], man['city']['step']
 def city(name, p, n, f, l, uv=None):

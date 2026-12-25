@@ -18,15 +18,18 @@ In the commands below, `PY` is `../.tools/blender/5.2/python/bin/python.exe -X u
 ## 2. Pipeline
 
 ```
-PY campus.py        main building            -> data/campus.npz, campus_leaf.npz, lamps_campus.npy   (uses roof.py)
-PY site_ground.py   everything on the ground -> data/ground.npz, ground_leaf.npz, lamps_ground.npy, jets.npy   (uses annex.py, plants.py)
+PY campus.py        main building            -> data/campus.npz, campus_leaf.npz, lamps_campus.npy   (uses roof.py, halls.py)
+PY site_ground.py   everything on the ground -> data/ground.npz, ground_leaf.npz, lamps_ground.npy, jets.npy   (uses under.py, annex.py, plants.py)
 PY city.py          the white city           -> data/city_mesh.npz                                   (from data/city*.json|npz)
 ./bake_all.sh 96 afternoon night sunset morning     light for every corner, leaf and the ground (Cycles)
 PY pack.py          -> data/pack
 node encode.mjs geo   ;   node encode.mjs maps   ;   node encode.mjs pics     -> web/public/data, split in the order a visitor needs it
+node ../tools/mirrors.mjs     with the viewer running: what each group of panes mirrors (20 places, four times of day, about 20 s) -> mirror_*.webp
 PY walk.py          where visitors can walk and how high the floor is
 PY fly.py           what is solid, in 2.5 m cells: the viewer plans its flights between places through the free ones
 PY check_floor.py   looks for gaps in the campus floor; run it after every change of the ground
+blender -b --factory-startup -P leaf_atlas.py -- ../data/tex      the leaf pictures of climbers and shrubs (leaf_color.png, leaf_normal.png); once, and after every change of the leaves
+blender -b --factory-startup -P tree_atlas.py -- <full path of data/tex> 2048      the leaf pictures of the trees (tree_color.png, tree_normal.png); the same
 cd ../web && npm run build                              -> web/dist, a folder that any web server can host
 ```
 
@@ -34,7 +37,10 @@ After a small change in one place the light can be recalculated there alone, in 
 move. Copy the files it names into `data/bake/prev` before the change, then run it once for each time of day, followed by `maps.py`, `pack.py` and `encode.mjs`.
 It refuses when the plants changed, because then the random numbers shifted for the whole campus.
 
-What the browser loads (`web/src/data.js`): first `campus.bin`, `city.bin`, the light of one time of day and the colour pictures, about 12 MB, enough for the
+The light is calculated on the graphics card if Blender finds one (OptiX, HIP, Metal, oneAPI, CUDA; `CYCLES_CPU=1` forces the processor): all four times of day in
+six minutes on an RTX 3060. Every time of day needs its own Blender process, as `bake_all.sh` does it. `bake.py -- --nomaps` leaves the ground pictures out, for a quick test.
+
+What the browser loads (`web/src/data.js`): first `campus.bin`, `city.bin`, the light of one time of day and the colour pictures, about 14 MB, enough for the
 first picture; then the climbing plants, the fine relief of the surfaces and the light of the other three times of day (`rest()` in `main.js`). Trees are stored
 as a few models and a planting list, and the browser puts the copies together (`trees.js`), so more trees of the same kinds cost almost nothing to load. New
 detail that is not needed from the air belongs into the later part. `node tools/load-test.mjs 1 - - web/site` shows what a visitor with 1 MB per second sees.
@@ -66,15 +72,18 @@ latitude and longitude. Drawing and photo scales are in `docs/MEASUREMENTS.md`.
 | --- | --- |
 | `geom.py` | small geometry kit: boxes, beams, prisms, cylinders, strips |
 | `campus.py` | towers, bays, hanging theatres, curtain walls, solar canopy, lamps in the building |
+| `halls.py` | the corridors between the blocks: galleries, stairs, beams, dining rooms, everything seen through the open bays |
 | `roof.py` | lawn, terraces, planters, stair hoods, track, pool (drawn 0.25 m too high, `campus.py` lowers it) |
-| `site_ground.py` | undercroft, stairs, halls, brick portal, lakes, paths, gates, drives, planting, night lamps |
+| `site_ground.py` | columns, stair drums, brick portal, lakes, paths, gates, drives, planting, night lamps |
+| `under.py` | the space under the campus: hall fronts, auditorium doors, open staircases, the brick spine with decks, passages and escalators |
 | `annex.py` | Annex Building, canteen, nets, sheds, north lawn, football field, south wood |
-| `plants.py`, `flora.py`, `leaf_atlas.py` | leaf-by-leaf garden plants; trees and climbers from leaf cards; the leaf pictures |
+| `plants.py`, `flora.py`, `leaf_atlas.py`, `tree_atlas.py` | leaf-by-leaf garden plants; trees grown branch by branch, one way of growing for each kind; the leaf pictures of climbers and of trees |
 | `city_data.py`, `city.py` | the white city, streets, the Hatirjheel arch bridge |
 | `bake.py`, `calm.py`, `maps.py`, `light.json` | light calculation, noise removal, ground light pictures, the four times of day |
 | `pose.py`, `croppose.py` | find the camera of a photograph and render the model from exactly there |
 | `web/src/shaders.js`, `engine.js` | materials (`CAMPUS` table: colour, roughness, pattern number), water, night windows, picture finishing |
 | `web/src/main.js`, `life.js`, `camera.js`, `path.js` | places, labels, film shots; people, cars and buses; controls; flights through open air |
+| `web/src/grass.js` | blades of grass close to the camera and the picture of them that the lawns farther away use; how worn, dry and high a lawn is stands in `LAWN` in `shaders.js` |
 | `web/src/traffic.js`, `trees.js` | lanes and distances of cars and buses (test: `node tools/traffic-test.mjs`); copies of the tree models |
 | `tools/sheet.mjs` | many viewer pictures on one sheet, the quickest way to check a change from all sides |
 
@@ -102,9 +111,9 @@ Spend the effort on surfaces, light and details instead.
    you took yourself; the generated textures in `build/textures.py` are stand-ins. Then finer details: window frames and handles, railings,
    joints, drains, signs, furniture, and better people, cars and buses.
 4. **Interiors** visible through the glass: lit rooms are painted by the shader at present; model the first metres of the halls and galleries.
-5. **Finer light.** Raise the samples (`bake_all.sh 512 ...`), set `s.cycles.device = 'GPU'` in `scene.setup()` and enable OptiX in the Blender
-   preferences. Halve the cell size in `G.build(3.2)` and `G.build(3.0)` for sharper contact shadows.
-6. **Viewer.** On strong cards: ray-traced reflections and softer, contact-true shadows.
+5. **Finer light.** Raise the samples (`bake_all.sh 512 ...`). Halve the cell size in `G.build(3.2)` and `G.build(3.0)` for sharper contact shadows.
+6. **Viewer.** On strong cards: ray-traced reflections. Shadows of the still picture are true already: every sample uses another point of the sun's disc
+   (`shadows(1, off)` in `engine.js`, only where the computer draws fast enough).
 7. **The title film**, see `docs/FILM.md`.
 
 ## 5. Things that cost time before
@@ -117,6 +126,12 @@ Spend the effort on surfaces, light and details instead.
 - One Blender process per time of day; memory is not returned between bakes.
 - `three.js` needs geometry and light from the same run. If the ground is black or colours are scrambled, pack and encode again.
 - Blender calculates the light of one time of day per run. A second one in the same process comes out black.
+- Leaves are boards in the light calculation. With every card as a solid board the inside of a tree goes black, so `bake.py` uses half of the crown
+  cards (70 percent of the creepers) and lets them pass light on (`leafy()` in `scene.py`). Check plants that stand in the shade after every change of
+  the number or size of leaves.
+- Many small lamps at night leave single dark and bright corners. `SOFT` in `calm.py` blends them in the corridors, and `turn()` in `pack.py` lays the
+  shared edge of the two triangles of a quad where the light differs less; without it pools of light get diagonal stripes.
+- A test camera inside a closed lecture theatre shows black walls. That is no fault of the model: nobody can stand there.
 - Surfaces marked `g: 1` in `engine.js` take their light from the overhead map at 3 cm above the ground. Anything lower or higher (benches, walls, sunken floors)
   needs a material without it, or it gets dark smears.
 - Map data fetched again from OpenStreetMap brings e-mail addresses and telephone numbers with it (`email`, `phone`, `fax`, `contact:*`). Remove those

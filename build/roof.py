@@ -66,7 +66,7 @@ def build(G, LEAF, TREES, vines, shrubs, rng, OUT, CAN, lamp):
     for v in VOID_N+VOID_S+[ESC]:                       # edges of the floor inside each well
         c = np.array(shapely.geometry.polygon.orient(v, -1).exterior.coords); G.quads('inner', np.stack([np.c_[c[:-1], np.full(len(c)-1, 47.9)], np.c_[c[1:], np.full(len(c)-1, 47.9)], np.c_[c[1:], np.full(len(c)-1, DECK)], np.c_[c[:-1], np.full(len(c)-1, DECK)]], 1))
         kerbed(v.buffer(.16), DECK, DECK+.14, .16); ring_fins(v.buffer(.08).exterior.coords, DECK+.14, DECK+(1.35 if v is ESC else 1.08), mid=DECK+.78)
-    edge = OUT.difference(OUT.buffer(-.35, join_style='mitre')).difference(shapely.union_all(OPEN_N+OPEN_S)).difference(shapely.union_all([t.buffer(.2) for t in towers])); G.prism(edge, 48.45, PAR, 'concrete', 'concrete')
+    edge = OUT.difference(OUT.buffer(-.35, join_style='mitre')).difference(shapely.union_all(OPEN_N+OPEN_S)).difference(shapely.union_all([t.buffer(.2) for t in towers]+[sbox(c+min(k*4.9, k*7.6), y-.6, c+max(k*4.9, k*7.6), y+.6) for c, y in [(c, 50.7) for c in TX]+[(-54., -23.7), (-27., -23.7), (0., -14.7), (27., -59.9), (54., -59.9)] for k in (-1, 1) if abs(c+k*6) < 57 and (c, y, k) != (27., -59.9, -1)])); G.prism(edge, 48.45, PAR, 'concrete', 'concrete')
     for o, s in [(o, 1) for o in OPEN_N]+[(o, -1) for o in OPEN_S]:   # band of pale fins hanging at the back of every bay, returning along both sides
         x0, y0, x1, y1 = o.bounds; yb, yf = (y0, 50.6) if s > 0 else (y1, y1-3.1)
         ring_fins([(x0, yb), (x1, yb)], 46.6, PAR+.12, .2, .12, .035, 'finpale'); G.box('inner', x0, yb-s*.35, 47.6, x1, yb-s*.05, DECK)

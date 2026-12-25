@@ -13,10 +13,20 @@ OUT = Polygon([(-59, 50.7), (59, 50.7), (59, 9.3), (61.4, 9.3), (61.4, -49), (59
 
 def vines(axis, at, a0, a1, z0, z1, dens, out, depth=.5, kind=0, size=(.5, .85), top=1.0, streak=.9):
     """Leaf clusters on an upright plane. axis 'x': plane X=at spanning Y; axis 'y': plane Y=at spanning X. out = +-1 facing."""
-    n = int(abs(a1-a0)*(z1-z0)*dens); a = rng.uniform(a0, a1, n); z = z0+(z1-z0)*rng.beta(1.25, 1.0, n)
-    ph = np.floor((a-a0)/streak); h = np.sin(ph*12.9898)*43758.5453; h -= np.floor(h)          # each strand has its own length
-    keep = (z-z0)/(z1-z0) > (h**2)*.55*rng.uniform(.5, 1.1, n); a, z = a[keep], z[keep]; c_ = a0+(np.floor((a-a0)/streak)+.5)*streak; f_ = np.clip((z-z0)/(z1-z0), 0, 1); a = c_+(a-c_)*(.62+.45*f_); k = len(a); d = rng.uniform(-.12, depth*.6, k)+depth*.9*np.clip(.5+.5*np.sin(a*.83+np.sin(z*.37)*1.6)*np.cos(z*.29+a*.21), 0, 1)**2
-    nx = rng.normal(0, .35, k); nz = rng.normal(.25, .3, k); sz = rng.uniform(*size, k)*(1+.25*((z-z0)/(z1-z0) > .9)*top)
+    a0, a1 = min(a0, a1), max(a0, a1); W, H = a1-a0, z1-z0; r = np.random.default_rng(int(abs(at*977+a0*131+a1*53+z0*17+out*7)*100) % 2**32)          # every curtain grows its own way
+    e = [a0]
+    while e[-1] < a1: e.append(e[-1]+streak*r.choice([.38, .65, 1., 1.6, 2.5], p=[.20, .24, .26, .20, .10])*r.uniform(.8, 1.25))
+    e = np.array(e); e[-1] = a1; m = len(e)-1; c_, hw = (e[1:]+e[:-1])/2, np.maximum((e[1:]-e[:-1])/2, .05); p = r.uniform(0, 6.283, 8)
+    wave = lambda q: np.clip(.5+.32*np.sin(q*.43+p[0])+.28*np.sin(q*1.03+p[1]), 0, 1)          # stretches of several metres that grow longer and thicker than others
+    short = r.beta(.75, 2.4, m)*(.30+.42*wave(c_)); lush = np.where(r.random(m) < .09, .22, r.uniform(.62, 1.3, m)); fat = r.uniform(.35, 1.45, m); big = r.uniform(.84, 1.2, m); sway, fr, ph = r.uniform(.05, .34, m)*min(1, H/12), r.uniform(.10, .34, m), r.uniform(0, 6.283, m)
+    longer = np.where(r.random(m) < .16, r.uniform(.3, 1.5, m), 0.) if H > 15 else np.zeros(m)          # a few tendrils hang below the others
+    n = int(W*H*dens*1.22); a = r.uniform(a0, a1, n); i = np.clip(np.searchsorted(e, a, 'right')-1, 0, m-1); lo = z0-longer[i]; z = lo+(z1-lo)*r.beta(1.25, 1., n); f = (z-lo)/(z1-lo); u = (a-c_[i])/hw[i]
+    end = short[i]*r.uniform(.70, 1.08, n)+.07*u*u*r.random(n); thin = np.sin(a*1.27+p[2]+.8*np.sin(z*.31+p[3]))*np.sin(z*.52+p[4]+a*.23)+.55*np.sin(a*.41-z*.27+p[5])          # patches where the wall behind shows through
+    ok = (f > end) & ((r.random(n) < lush[i]*np.where(thin < -.80, .38, 1.)) | (f > .93)); a, z, f, i, u, end = a[ok], z[ok], f[ok], i[ok], u[ok], end[ok]; k = len(a)
+    a = np.clip(c_[i]+(a-c_[i])*(.50+.62*np.clip((f-end)/.30, 0, 1))+sway[i]*(1-f)*np.sin(z*fr[i]+ph[i])*1.6, a0-.18, a1+.18)          # strands wander and run out to a tip
+    if W < 4.5 and H > 6: q = (a0+a1)/2; a = q+(a-q)*np.clip(.80+.40*np.sin(z*.41+p[0])+.30*np.sin(z*1.03+p[1]), .28, 1.5)+.24*np.sin(z*.27+p[2])*(1-f); ok = r.random(k) < np.where(np.sin(z*.74+p[3])+.6*np.sin(z*1.9+p[4]) < -.95, .35, 1.); a, z, f, i, u, end = a[ok], z[ok], f[ok], i[ok], u[ok], end[ok]; k = len(a)          # narrow ones swell and thin out on their way down
+    d = r.uniform(-.12, depth*.55, k)+depth*fat[i]*(.30*np.clip(1-u*u, 0, 1)+.75*np.clip(.5+.5*np.sin(a*.83+np.sin(z*.37+p[6])*1.6)*np.cos(z*.29+a*.21+p[7]), 0, 1)**2)
+    nx = r.normal(0, .35, k); nz = r.normal(.25, .3, k); sz = r.uniform(*size, k)*big[i]*(1+.25*(f > .9)*top)
     if axis == 'x': LEAF.append(np.c_[at+out*d, a, z, np.full(k, out*1.), nx, nz, sz, np.full(k, kind)])
     else: LEAF.append(np.c_[a, at+out*d, z, nx, np.full(k, out*1.), nz, sz, np.full(k, kind)])
 def shrubs(x0, y0, x1, y1, z, dens, size=(.7, 1.3), kind=1, dome=.4):
@@ -61,109 +71,128 @@ for i, cx in enumerate(TX): tower(cx, 1, 50.7, 55.1, 33.0, -1 if i == 0 else 1 i
 tower(-54, -1, -23.7, -28.1, -6., -1, -12.2); tower(-27, -1, -23.7, -28.1, -6., 0); tower(0, -1, -14.7, -19.2, 3.)
 tower(27, -1, -59.9, -64.3, -44., -1); tower(54, -1, -59.9, -64.3, -44., 1, -49.9)
 
-# balconies/planter boxes stepping up the inner flanks of every tower
-def balconies(cx, sx, s, yw, yf, flowers=False):
-    xo = cx+sx*HW; y0, y1 = yf-s*1.6, yw-s*.6
-    for i, z in enumerate(FL[2:]+[48.0]):
-        a, b = sorted((y0, y1)); G.box('concrete', xo, a, z-.35, xo+sx*1.75, b, z-.05)
-        G.box('concrete', xo+sx*1.6, a, z-.35, xo+sx*1.75, b, z+1.15); G.box('concrete', xo, y0, z-.35, xo+sx*1.75, y0-s*.14, z+(1.15 if i % 2 else .35))
-        if i % 2 == 0 and z < 47: G.boxes('frame', [(xo+sx*.12+sx*q-.02, y0-s*.05-.02, z+.3, xo+sx*.12+sx*q+.02, y0-s*.05+.02, z+1.1) for q in np.arange(0, 1.5, .14)], 'xXyY')
-        if z < 47: G.box('glass', xo+sx*.02, y0-s*.8, z, xo+sx*.03, y1+s*.3, z+2.3, 'xX')
-        if flowers: shrubs(min(xo, xo+sx*1.7), a, max(xo, xo+sx*1.7), b, z+.4, 5.5, (.5, .95), 2, 1.1); shrubs(min(xo, xo+sx*1.7), a, max(xo, xo+sx*1.7), b, z+.3, 4, (.5, .9), 1, .9)
-for i, cx in enumerate(TX):
-    if i > 0: balconies(cx, -1, 1, 50.7, 55.1)
-    if i < 4: balconies(cx, 1, 1, 50.7, 55.1)
-balconies(-54, 1, -1, -23.7, -28.1); balconies(-27, -1, -1, -23.7, -28.1); balconies(-27, 1, -1, -23.7, -28.1); balconies(0, -1, -1, -14.7, -19.2); balconies(0, 1, -1, -14.7, -19.2)
-balconies(27, 1, -1, -59.9, -64.3); balconies(54, -1, -1, -59.9, -64.3); balconies(27, -1, -1, -52.0, -57.6, True)
+# balconies up the inner flanks of every tower, the same on every storey; sizes from a film frame with a fitted camera
+def balcony(cx, sx, s, yf, zb, zt, zr, door=None):
+    """One balcony between the tower and the green strip: a deep concrete band (zb..zt), bars beside the tower and a closed end beside the
+    plants up to zr. Its front stands 3.86 m behind the fins of the tower. door: floor height, for the openings in the tower wall."""
+    xo = cx+sx*HW; X = lambda d: xo+sx*d; Y = lambda d: yf-s*d; a, b = 3.86, 4.02
+    G.box('concrete', X(0), Y(a), zb, X(2.35), Y(b), zt, 'xXyYzZ'); G.box('concrete', X(1.65), Y(a), zt, X(2.35), Y(b), zr, 'xXyYZ'); G.box('concrete', X(2.21), Y(b), zb, X(2.35), Y(8.3), zr, 'xXyYzZ')
+    G.box('concrete', X(0), Y(b), zb, X(2.21), Y(8.3), zb+.05, 'z'); G.box('concrete', X(0), Y(b), zt-.15, X(2.21), Y(5.1), zt-.10, 'Z')
+    q = np.arange(.09, 1.62, .166); y = Y(a+.08); G.boxes('frame', [(X(d)-.017, y-.017, zt, X(d)+.017, y+.017, zr-.05) for d in q], 'xXyY'); G.box('frame', X(0), y-.03, zr-.05, X(1.65), y+.03, zr, 'xXyYzZ')
+    if door is not None: [G.box('glass', X(.06), Y(u), door+.02, X(.075), Y(v), door+2.35, 'xXyY') for u, v in ((4.88, 6.15), (6.95, 8.2))]
+BALC = [(TX[k+j], 1-2*j, 1, 55.1, range((4, 3, 4, 3)[k], 9)) for k in range(4) for j in (0, 1)]          # tower, which flank, front, floors: from the garden of the bay upwards
+BALC += [(-54, 1, -1, -28.1, range(3, 9)), (-27, -1, -1, -28.1, range(3, 9)), (-27, 1, -1, -28.1, range(1, 9)), (0, -1, -1, -19.2, range(4, 9)), (0, 1, -1, -19.2, range(3, 9)), (27, 1, -1, -64.3, (3, 7, 8)), (54, -1, -1, -64.3, (3, 7, 8))]
+for cx, sx, s, yf, floors in BALC:
+    for i in floors: balcony(cx, sx, s, yf, FL[i]-1.16, FL[i]+.10, FL[i]+1.30, FL[i])
+    balcony(cx, sx, s, yf, 46.95, 48.50, 49.55)
+def flowerboxes(cx, sx, y0, y1):
+    """Planted boxes on every storey of the west flank of the south-east block, with bougainvillea hanging over the edge."""
+    xo = cx+sx*HW; a, b = sorted((xo, xo+sx*1.7))
+    for z in FL[2:]+[48.0]:
+        G.box('concrete', xo, y0, z-.35, xo+sx*1.75, y1, z-.05); G.box('concrete', xo+sx*1.6, y0, z-.05, xo+sx*1.75, y1, z+.85, 'xXyYZ'); [G.box('concrete', xo, y, z-.05, xo+sx*1.6, y+.14, z+.85, 'yYZ') for y in (y0, y1-.14)]
+        if z < 47: G.box('glass', xo+sx*.02, y0+.3, z, xo+sx*.03, y1-.3, z+2.3, 'xX')
+        shrubs(a, y0, b, y1, z+.4, 5.5, (.5, .95), 2, 1.1); shrubs(a, y0, b, y1, z+.3, 4, (.5, .9), 1, .9)
+flowerboxes(27, -1, -56.0, -51.4)
 
 # ================================================================ bays between towers
-def curtain(x0, x1, y, s, z0, z1, ribbons, m='panel', ledge=True, step=.746):
-    """Metal-panel curtain wall with ribbon windows [(z0,z1)...], mullions and thin sun-shade ledges. Faces s."""
-    n = max(1, round((x1-x0)/step)); xs = np.linspace(x0, x1, n+1); cuts = [z0]+[z for r in ribbons for z in r]+[z1]
-    for i in range(len(cuts)-1): G.box('glass' if i % 2 else m, x0, y-s*(.10 if i % 2 else 0), cuts[i], x1, y-s*.35, cuts[i+1], 'yYzZ')
+def curtain(x0, x1, y, s, z0, z1, storeys=(), pairs=(), singles=(), step=.746):
+    """Closed front between two towers, read from the south photograph: sheet metal with one window band per storey. A band starts at the
+    floor and is cut by two deep ledges (0.89 and 2.37 m above the floor) and a thin bar between them; on the two tall lower storeys a low
+    row of panes stands above the upper ledge. White units fill single panes of the sheet metal, or stand behind the lowest panes. Faces s."""
+    n = max(1, round((x1-x0)/step)); xs = np.linspace(x0, x1, n+1); W = [(FL[i]+.02, FL[i]+2.80, i) if i < 2 else (FL[i]+.10, FL[i]+2.37, i) for i in storeys]; cuts = [z0]+[z for w in W for z in w[:2]]+[z1]
+    for i in range(len(cuts)-1): G.box('glass' if i % 2 else 'panel', x0, y-s*(.10 if i % 2 else 0), cuts[i], x1, y-s*.35, cuts[i+1], 'yYzZ')
     G.boxes('frame', [(x-.03, min(y+s*.09, y-s*.1), z0, x+.03, max(y+s*.09, y-s*.1), z1) for x in xs], 'xXyY')
-    for a, b in ribbons:
-        for z in (a, (a+b)/2, b): G.box('frame', x0, y-s*.1, z-.035, x1, y+s*(.42 if ledge and z != (a+b)/2 else .1), z+.035)
+    for a, b, i in W:
+        for z in [a, FL[i]+1.62]+([b, FL[i]+3.27] if i < 2 else []): G.box('frame', x0, y-s*.1, z-.03, x1, y+s*.1, z+.03)
+        for z in (FL[i]+.89, FL[i]+2.37): G.box('frame', x0, y-s*.1, z-.035, x1, y+s*.42, z+.035)
+        for j in {0: pairs, 1: singles}.get(i, range(1, n-1, 4)):          # white units, two panes wide or one
+            for q in (j,) if i == 1 else (j, j+1):
+                d0, d1, za, zb = (0, .06, 3.47, 4.06) if i == 0 else (0, .06, 2.84, 3.23) if i == 1 else (-.085, -.03, .20, .56); ya, yb = sorted((y+s*d0, y+s*d1)); G.box('white', xs[q]+.05, ya, FL[i]+za, xs[q+1]-.05, yb, FL[i]+zb, 'xXzZ'+('y' if s < 0 else 'Y'))
     for z in (z0, z1): G.box('frame', x0, y-s*.1, z-.05, x1, y+s*.1, z+.05)
-def terrace(x0, x1, y, s, z, deep, planters=True, trees=2):
-    """Open garden terrace: slab, glass rail, concrete planters, trees."""
-    ya, yb = sorted((y, y-s*deep)); G.box('inner', x0, ya, z-.5, x1, yb, z)
+def glassrail(x0, x1, y, s, z):
+    """Clear glass between slim posts under a flat bar, along the front of an open floor at height z."""
     n = round((x1-x0)/.746); G.boxes('frame', [(x-.025, y-s*.08-.03, z, x+.025, y-s*.08+.03, z+1.15) for x in np.linspace(x0, x1, n+1)], 'xXyY'); G.box('frame', x0, y-s*.13, z+1.12, x1, y-s*.03, z+1.18); G.box('pane', x0, y-s*.09, z+.05, x1, y-s*.07, z+1.1, 'yY')
-    if planters:
-        w = (x1-x0); c = (x0+x1)/2
-        for k in (-1, 1):
-            px = c+k*w*.24; hw = min(2.6, w*.19); yy = y-s*2.5
-            G.hexa('precast', [[(px+u*(hw+.25), yy+v*1.35, z) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]+[(px+u*hw, yy+v*1.1, z+1.0) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]], 'xXyYZ')
-            shrubs(px-hw+.2, yy-.9, px+hw-.2, yy+.9, z+1.0, 5.5, (.6, 1.3), 1, .7)
-            if trees: TREES.append((px+rng.uniform(-.6, .6), yy, z+.9, rng.uniform(3.2, 5.0), 2 if rng.random() < .6 else 0))
-def theatre(x0, x1, y, s, z0, z1, deep=17, bands=False):
-    """Hanging lecture theatre as in the photos: a glass front that leans out at the top and narrows upwards from about a third of
-    its height, 14 panes wide, solid rows at the bottom and near the top (bands=True: two storeys of ribbon windows), side facets
-    folding back, side walls of ribbed sheet, a pale slab with a garden on top."""
-    c, hw, yt, yb, T, W1 = (x0+x1)/2, (x1-x0)/2, y-s*.9, y-s*5.2, .30, .56; back = y-s*deep
-    w = lambda v: 1. if v <= T else 1-(1-W1)*(v-T)/(1-T); q = lambda u, v: np.array([c+u*hw, yb+(yt-yb)*v, z0+(z1-z0)*v])
-    rows = [(0, .115, 0), (.115, .20, 1), (.20, .36, 1), (.36, .49, 0), (.49, .575, 1), (.575, .735, 1), (.735, .87, 0), (.87, 1, 1)] if bands else [(0, .11, 0), (.11, .215, 1), (.215, .36, 1), (.36, .475, 1), (.475, .58, 1), (.58, .73, 1), (.73, .865, 0), (.865, 1, 1)]
+def terrace(x0, x1, y, s, z, boxes=None):
+    """Front of a garden floor at height z: glass rail, pale planting boxes right behind it, shrubs and small trees. The floor itself is in halls.py."""
+    glassrail(x0, x1, y, s, z); c = (x0+x1)/2
+    for a, b in ((c-6.1, c-2.3), (c+2.0, c+6.1)) if boxes is None else boxes:
+        q = sbox(a, min(y-s*.62, y-s*2.5), b, max(y-s*.62, y-s*2.5)); G.prism(q, z, z+1.15, 'precast'); G.prism(q.difference(q.buffer(-.12, join_style='mitre')), z+.9, z+1.151, None, 'precast'); G.flat('garden', q.buffer(-.12, join_style='mitre'), z+1.08)
+        shrubs(a+.3, q.bounds[1]+.3, b-.3, q.bounds[3]-.3, z+1.1, 6.5, (.55, 1.2), 1, .75); shrubs(a+.3, q.bounds[1]+.2, a+1.5, q.bounds[3]-.3, z+1.2, 5, (.5, .9), 2, .8)
+        for t in ((a+b)/2+rng.uniform(-.4, .4),) if b-a < 3 else (a+(b-a)*.28, a+(b-a)*.74): TREES.append((t, y-s*1.55, z+1.05, rng.uniform(3.0, 4.4), 2 if b-a > 3 else 0))
+def facing(m, d, *Q):
+    """Four-cornered faces turned so that they look towards d."""
+    q = np.asarray(Q, float); n = np.cross(q[:, 2]-q[:, 0], q[:, 3]-q[:, 1]); b = n@np.asarray(d, float) < 0; q[b] = q[b][:, ::-1]; G.quads(m, q)
+def theatre(x0, x1, y, s, th, bands=False, deep=20.6):
+    """Hanging lecture theatre, two storeys high from floor th, from the architects' section and a film frame with a fitted camera. The glass front
+    leans out until its top edge stands in line with the wall of the bay; two upright side facets cut its corners off along slanting posts, and the
+    grid of panes runs on round the corner. On every storey: a solid row over the edge of the floor, a short and a tall row of glass (bands=False:
+    the row in the middle is glass too). The top row is clear glass with no room behind it: it is the barrier of the garden on the roof."""
+    c, hw = (x0+x1)/2, (x1-x0)/2; f0, f1, zf = FL[th], FL[th+1], FL[th+2]; Z = [f0-1.13, f0+.06, f0+.94, f1-1.13, f1+.06, f1+.94, zf-1.12, zf+.10, zf+.95]; g_ = 'hallglass'; M = ['panel', g_, g_, 'panel' if bands else g_, g_, g_, 'panel', 'pane']
+    z0, H = Z[0], Z[-1]-Z[0]; V = [(z-z0)/H for z in Z]; T, W1 = .145, .487; yt, yb, back = y, y-s*4.3, y-s*deep
+    w = lambda v: 1. if v <= T else 1-(1-W1)*(v-T)/(1-T); q = lambda u, v: np.array([c+u*hw, yb+(yt-yb)*v, z0+H*v]); ya = q(0, T)[1]
+    e = lambda k, g, v: np.array([c+k*hw*(W1+(1-W1)*g), yt+(ya-yt)*g, z0+H*v]); post = lambda v: 1-(v-T)/(1-T)          # a point on a side facet: g 0 at the top corner, 1 at the side wall
     N = np.cross(q(1, 0)-q(-1, 0), q(-1, 1)-q(-1, 0)); N = N/np.linalg.norm(N)*(1 if N[1]*s > 0 else -1); off = N*.06
-    for v0, v1, g in rows:
+    for v0, v1, m in zip(V[:-1], V[1:], M):
         for a, b in ((v0, min(v1, T)), (max(v0, T), v1)):
-            if b-a > 1e-6: P = (q(-w(a), a), q(w(a), a), q(w(b), b), q(-w(b), b)); G.quad(('hallglass' if bands else 'glass') if g else 'panel', *(P if s < 0 else P[::-1]))
-    for u in np.linspace(-1, 1, 15): v = 1. if abs(u) <= W1 else T+(1-abs(u))/(1-W1)*(1-T); G.beam('frame', q(u, 0)+off, q(u, v)+off, .06, .13, up=N)
-    for v in [r[0] for r in rows]+[1.]: G.beam('frame', q(-w(v), v)+off, q(w(v), v)+off, .13 if v in (0, 1) else .065, .065, up=(0, 0, 1))
-    for k in (-1, 1): G.beam('frame', q(k, 0)+off*1.6, q(k, T)+off*1.6, .17, .2, up=N); G.beam('frame', q(k, T)+off*1.6, q(k*W1, 1)+off*1.6, .19, .22, up=N)
-    ya, yc = sorted((yb-s*.02, back)); G.box('inner', x0, ya, z0-.45, x1, yc, z0); G.box('inner', x0, min(yt, back), z1, x1, max(yt, back), z1+.45); G.box('precast', x0-.05, min(yt, yt+s*.12), z1+.02, x1+.05, max(yt, yt+s*.12), z1+.50, 'xXyYzZ')
-    for k in (-1, 1):                              # side facets and side walls, one sheet each, facing outwards
-        A, B, C = q(k, T), q(k*W1, 1), np.array([c+k*hw, yt-s*3.8, z1]); n = np.cross(B-A, C-A); f = [A, B, C] if n[0]*k > 0 else [A, C, B]; G.tris('glass', [f])
-        for u in (.33, .66): G.beam('frame', A+(B-A)*u, A+(C-A)*u, .05)
-        S_ = [(yb, z0), tuple(A[1:]), (yt-s*3.8, z1), (back, z1), (back, z0)]; x = c+k*hw; S_ = [(x, *p) for p in S_]; n = np.cross(np.subtract(S_[2], S_[0]), np.subtract(S_[3], S_[0])); S_ = S_ if n[0]*k > 0 else S_[::-1]; G.tris('ribs', [[S_[0], S_[i], S_[i+1]] for i in range(1, 4)])
-    G.box('ribs', x0, min(back, back-s*.1), z0-.45, x1, max(back, back-s*.1), z1+.45); terrace(x0, x1, yt, s, z1+.5, 6.5)
-def corridors(x0, x1, y0, y1, floors, skip=()):
-    """Galleries on both sides of a bay running deep into the building: slab, ribbed balustrade, wall with doors and windows."""
-    for z in floors:
-        for sx, x in ((1, x0), (-1, x1)):
-            G.box('inner', x, y0, z-.55, x+sx*2.5, y1, z); G.box('ribs', x+sx*2.42, y0, z-.55, x+sx*2.55, y1, z+1.1)
-            G.box('inner', x, y0, z, x+sx*.02, y1, z+3.1, 'xX')
-            for yy in np.arange(y0+2, y1-3, 4.5): G.box('glass', x+sx*.03, yy, z+.9, x+sx*.05, yy+2.8, z+2.5, 'xX')
-def screen(x0, x1, y, s, z0, z1): G.box('ribs', x0, y, z0, x1, y-s*.25, z1)
+            if b-a > 1e-6:
+                for o in (0, .02) if m == 'pane' else (0,): facing(m, N*(1 if o == 0 else -1), (q(-w(a), a)-N*o, q(w(a), a)-N*o, q(w(b), b)-N*o, q(-w(b), b)-N*o))
+    for n in range(-6, 7): u = abs(n/7); G.beam('frame', q(n/7, 0)+off, q(n/7, 1. if u <= W1 else T+(1-u)/(1-W1)*(1-T))+off, .06, .13, up=N)
+    for v in V: G.beam('frame', q(-w(v), v)+off, q(w(v), v)+off, .13 if v in (0, 1) else .065, .065, up=(0, 0, 1))
+    for k in (-1, 1):                              # posts, side facets, side walls
+        G.beam('frame', q(k, 0)+off*1.6, q(k, T)+off*1.6, .17, .2, up=N); G.beam('frame', q(k, T)+off*1.6, q(k*W1, 1)+off*1.6, .19, .22, up=N); n = np.array([k*abs(ya-yt), s*hw*(1-W1), 0]); n /= np.linalg.norm(n); o_ = n*.05
+        for v0, v1, m in zip(V[:-1], V[1:], M):
+            a = max(v0, T)
+            if v1-a > 1e-6:
+                for o in (0, .02) if m == 'pane' else (0,): facing(m, n*(1 if o == 0 else -1), (e(k, post(a), a)-n*o, e(k, 1, a)-n*o, e(k, 1, v1)-n*o, e(k, post(v1), v1)-n*o))
+                G.beam('frame', e(k, post(v1), v1)+o_, e(k, 1, v1)+o_, .13 if v1 == 1 else .065, .065)
+        for j in (4, 5, 6): u = j/7; G.beam('frame', e(k, (u-W1)/(1-W1), T+(1-u)/(1-W1)*(1-T))+o_, e(k, (u-W1)/(1-W1), 1)+o_, .06, .10, up=n)
+        G.beam('frame', e(k, 1, T)+o_, e(k, 1, 1)+o_, .08, .12, up=n); x, zT = c+k*hw, q(0, T)[2]
+        facing('ribs', (k, 0, 0), [(x, yb, z0), (x, back, z0), (x, back, zT), (x, ya, zT)], [(x, ya, zT), (x, back, zT), (x, back, zf), (x, ya, zf)])
+    G.box('inner', x0, min(yb-s*.02, back), z0-.45, x1, max(yb-s*.02, back), z0); G.box('ribs', x0, min(back, back-s*.1), z0-.45, x1, max(back, back-s*.1), zf-.03)
+    cap = [e(-1, 1, 1), e(-1, 0, 1), e(1, 0, 1), e(1, 1, 1)]; G.beam('frame', cap[:-1], cap[1:], .16, .09); roofgarden(c, hw, yt, s, zf, W1)
+def roofgarden(c, hw, yt, s, z, W1):
+    """Garden on top of a theatre, from the architects' film and section: flower pots behind the clear glass, a pale railing that follows its
+    outline, two long planting boxes with rounded corners and white benches beside the way between them."""
+    P = lambda u, d: (c+u, yt-s*d); way = [P(-hw+.55, 4.3), P(-hw*W1+.30, 1.05), P(hw*W1-.30, 1.05), P(hw-.55, 4.3)]
+    for a, b in zip(way[:-1], way[1:]):
+        a, b = np.array(a), np.array(b); L = np.hypot(*(b-a)); at = lambda n: a+(b-a)*np.linspace(0, 1, n)[:, None]; e = lambda p, h: np.c_[p, np.full(len(p), z+h)]; p = at(max(2, round(L/1.05)+1)); G.beam('precast', e(p, 0), e(p, 1.04), .11, .07, f=''); p = at(max(2, round(L/.17)+1)); G.beam('frame', e(p, .05), e(p, 1.04), .02, f=''); G.beam('precast', (*a, z+1.07), (*b, z+1.07), .12, .07)
+    for u in (-1.95, -.65, .65, 1.95): x, y = P(u, .75); G.box('precast', x-.22, y-.18, z, x+.22, y+.18, z+.45, 'xXyYZ'); shrubs(x-.2, y-.15, x+.2, y+.15, z+.5, 50, (.4, .75), 2, .65)
+    for k in (-1, 1):
+        q = Polygon([P(k*u, d) for u, d in ((1.5, 2.7), (2.7, 2.7), (4.3, 5.1), (4.3, 9.2), (1.5, 9.2))]).buffer(-.4).buffer(.4, quad_segs=4); i = q.buffer(-.16); G.prism(q, z, z+1.20, 'precast'); G.prism(q.difference(i), z+1.05, z+1.201, None, 'precast'); G.flat('garden', i, z+1.10)
+        x0, y0, x1, y1 = i.bounds; shrubs(x0+.1, y0+(.2 if s < 0 else 1.2), x1-.1, y1-(1.2 if s < 0 else .2), z+1.12, 9, (.75, 1.35), 1, 1.0); shrubs(x0+.2, y0+.4, x1-.2, y1-.4, z+1.3, 1.1, (.4, .8), 2, .6)
+        for d in (3.4, 6.6): a, b = P(k*.98, d), P(k*1.48, d+2.3); G.box('bench', a[0], a[1], z+.08, b[0], b[1], z+.45, 'xXyYzZ')
 
 GAP = [(-54+HW, -27-HW), (-27+HW, -HW), (HW, 27-HW), (27+HW, 54-HW)]
-CW = [(14.75, 16.2), (19.25, 20.75)]
-def bay(k, s, yw, low, th=None, extra=(), reach=24., vz=24.0, bands=False):
-    """k: which gap, s: facing, yw: wall line, low: top of the lower curtain wall, th: theatre (z0,z1)."""
-    x0, x1 = GAP[k]; y = yw+s*.35; xa, xb = x0+2.7, x1-2.7
-    terrace(x0, x1, y, s, low+.05, 9.0)
-    for sx, x in ((1, x0+2.6), (-1, x1-2.6)):   # green walls lining the bay, 4.4 m deep, with dark fins
-        ya, yb = sorted((y+s*.3, y-s*4.3)); G.boxes('vinefin', [(x-.5 if sx > 0 else x-.1, q-.04, vz, x+.1 if sx > 0 else x+.5, q+.04, 49.6) for q in np.arange(ya, yb, .75)], 'xXyY')
-        vines('x', x+sx*.12, ya, yb+.2, vz, 50.0, 8.0, sx, .55, size=(.36, .62)); vines('x', x-sx*.42, ya, yb, vz, 50.0, 4.5, -sx, .45, size=(.36, .62)); vines('y', y+s*.3, x-.7, x+.7, vz-1.5, 50.2, 15.0, s, .7, size=(.36, .62))
-    if th: theatre(xa+.35, xb-.35, y-s*.2, s, *th, bands=bands)
-    for e in extra: screen(xa, xb, yw-s*1.5, s, e, e+1.5); G.box('inner', x0, yw-s*1.5, e-.4, x1, yw-s*5, e)
-# south
-bay(0, -1, -23.7, 24.0, (28.8, 38.0), (44.2,)); curtain(*GAP[0], -23.9, -1, ZB, 24.0, CW)
-bay(1, -1, -14.7, 27.6, (32.3, 41.6), bands=True); curtain(GAP[1][0], GAP[1][1], -14.9, -1, 20.9, 27.6, [(22.9, 24.6)])
-bay(2, -1, -14.7, 24.0, (28.8, 38.0))
-for k in (1, 2):                                 # open decks with panel fronts, dark gaps between
-    for a, b in (((ZB, 14.9), (16.2, 19.3)) if k == 1 else ((ZB, 14.9), (16.2, 19.3), (20.8, 24.0))): curtain(*(GAP[k] if k == 1 else (HW, 19.0)), -14.9, -1, a, b, [])
-curtain(*GAP[3], -60.1, -1, ZB, 24.0, CW); bay(3, -1, -59.9, 24.0); curtain(*GAP[3], -60.0, -1, 28.8, 38.2, [(31.1, 32.7), (35.0, 36.5)]); terrace(*GAP[3], -60.0, -1, 38.25, 9.0); G.box('inner', GAP[3][0], -59.7, 28.5, GAP[3][1], -46, 28.8); G.box('inner', GAP[3][0], -59.4, 28.8, GAP[3][1], -46., 38.0, 'yY')
-# north (theatre heights read from the drone video and section D-D)
-for k, low, th, ex in ((0, 24.0, (32.5, 41.7), ()), (1, 24.0, (29.1, 38.7), ()), (2, 27.4, (33.0, 42.5), ()), (3, 24.0, None, (43.2,))):
-    bay(k, 1, 50.7, low, th, ex, bands=k != 1); curtain(*GAP[k], 50.9, 1, ZB, low, CW)
-    for x in np.linspace(GAP[k][0]+4, GAP[k][1]-4, 3): G.box('frame', x-.6, 51.02, 17.4, x+.6, 51.06, 17.9)
+def bay(k, s, yw, g, th=None, bands=False, boxes=None, green=(0, 0), fins=None):
+    """k: which gap, s: facing, yw: wall line, g: floor of the open garden, th: floor on which the hanging theatre starts (two storeys high),
+    green: heights at which the creepers left and right of the gap end (0: at the garden floor, None: bare fins), fins: heights of the dark fins."""
+    x0, x1 = GAP[k]; y = yw+s*.35; xa, xb = x0+2.7, x1-2.7; vz = FL[g]
+    terrace(x0, x1, y, s, vz, boxes)
+    for sx, x, gz in ((1, x0+2.6, green[0]), (-1, x1-2.6, green[1])):   # green walls lining the bay, 4.4 m deep, with dark fins
+        ya, yb = sorted((y+s*.3, y-s*4.3)); G.boxes('vinefin', [(min(x-sx*.2, x+sx*.1), q-.04, f0, max(x-sx*.2, x+sx*.1), q+.04, f1) for f0, f1 in fins or [(vz, 49.6)] for q in np.arange(ya, yb, .75) if f1 > 49 or s*(q-yw) < -.4], 'xXyY')
+        if gz is None: continue
+        vz_ = gz or vz
+        vines('x', x+sx*.12, ya, yb+.2, vz_, 50.0, 8.0, sx, .55, size=(.36, .62)); vines('x', x-sx*.15, ya, yb, vz_, 50.0, 4.5, -sx, .15, size=(.36, .62)); vines('y', y+s*.3, *sorted((x-sx*.4, x+sx*.95)), vz_-.5, 50.2, 15.0, s, .7, size=(.36, .62))
+    if th: theatre(xa+.35, xb-.35, y-s*.2, s, th, bands)
+# south: gardens on the 22.84 floor (bay B: 26.43). The creepers end at different heights (south photograph)
+bay(0, -1, -23.7, 2, 4, green=(24.3, 29.0)); curtain(*GAP[0], -23.9, -1, ZB, FL[2]+.06, (0, 1), (2, 8, 14, 20), (7, 16))
+bay(1, -1, -14.7, 3, 5, True, green=(30.5, 32.8)); curtain(*GAP[1], -14.9, -1, FL[2]-1.65, FL[3]+.06, (2,))
+bay(2, -1, -14.7, 2, 4, green=(36.0, None)); curtain(HW, 19.0, -14.9, -1, FL[2]-1.65, FL[2]+.06)
+for x0, x1 in (GAP[1], (HW, 19.0)):               # open decks: a panel below, clear glass above, dark gaps between
+    for i in (0, 1): curtain(x0, x1, -14.9, -1, max(ZB, FL[i]-1.65), FL[i]+.06); glassrail(x0, x1, -14.98, -1, FL[i])
+curtain(*GAP[3], -60.1, -1, ZB, FL[2]+.06, (0, 1), (2, 8, 14, 20), (7, 16)); bay(3, -1, -59.9, 2, boxes=((32.5, 34.7), (45.6, 47.9)), green=(41.0, 40.2), fins=[(FL[2], 28.8), (FL[6], 49.6)]); curtain(*GAP[3], -60.0, -1, 28.85, FL[6]+.06, (4, 5)); terrace(*GAP[3], -60.0, -1, FL[6], ((35.5, 37.9), (40.1, 45.6)))
+# north: gardens on the 26.43 floor in bays A and C, on the 22.84 floor in B and D (heights read from a drone picture with a fitted camera).
+# The same picture shows bare fins without creepers in bay D and an open floor without planting boxes in bay C
+for k, g, th in ((0, 3, 5), (1, 2, 4), (2, 3, 5), (3, 2, None)):
+    bay(k, 1, 50.7, g, th, k != 1, boxes=() if k == 2 else None, green=(None, None) if k == 3 else (0, 0)); curtain(*GAP[k], 50.9, 1, ZB, FL[g]+.06, (0, 1, 2)[:g], (5, 11, 17), (5, 6, 11, 12, 17, 18))
 
-# ================================================================ inside: stacks of rooms, galleries, stairs (seen through the bays)
-for cx, y0, y1 in ((-54, -23, 50), (-27, -23, 50), (0, -14, 50), (27, -59, 50), (54, -59, 50)):
-    G.box('inner', cx-HW+.6, y0, ZB+.1, cx+HW-.6, y1, 48.9, 'xXyY')
-for k, y0, y1 in ((0, -18, 45), (1, -9, 45), (2, -9, 45), (3, -46, 45)): corridors(GAP[k][0], GAP[k][1], y0, y1, FL[3:])
-low = OUT.buffer(-1.6, join_style='mitre'); G.prism(low, ZB+.05, 22.8, 'void', 'inner', None, 6)
-for k in range(4):                               # cross stairs and bridges in the open core
-    x = (GAP[k][0]+GAP[k][1])/2; yy = 4. if k < 3 else -8.
-    for i, z in enumerate(FL[2:-1]):
-        d = 1 if i % 2 else -1; y0 = yy-d*4.6; y1 = yy+d*4.6; st = 22; q = np.arange(st)/st
-        ya, yb = y0+(y1-y0)*q, y0+(y1-y0)*(q+1/st); za = z+3.6*q
-        G.boxes('inner', np.c_[np.full(st, x-1.8), np.minimum(ya, yb), za-.25, np.full(st, x+1.8), np.maximum(ya, yb), za+3.6/st])
-        for sx in (-1.85, 1.85): G.hexa('inner', [[(x+sx+e, yy_, zz) for zz_ in (0, 1) for e, yy_, zz in ((-.05, y0, (z-.3, z+1.0)[zz_]), (.05, y0, (z-.3, z+1.0)[zz_]), (.05, y1, (z+3.3, z+4.6)[zz_]), (-.05, y1, (z+3.3, z+4.6)[zz_]))]])
-        G.box('inner', GAP[k][0]+2.4, y1, z+3.05, GAP[k][1]-2.4, y1+d*4., z+3.6)
-a = np.linspace(0, 2*np.pi*5.2, 260); hx, hy = 40.4+2.1*np.cos(a), -52.+2.1*np.sin(a); hz = 24.2+a/(2*np.pi)*3.6   # helical stair, bay D
-for r in (2.35,): p = np.c_[40.4+r*np.cos(a), -52+r*np.sin(a), hz-.35]; G.strip('precast', p, p+[0, 0, 1.5]); p2 = np.c_[40.4+(r-.1)*np.cos(a), -52+(r-.1)*np.sin(a), hz-.35]; G.strip('precast', p2, p2+[0, 0, 1.5], flip=True); G.strip('precast', p+[0, 0, 1.5], p2+[0, 0, 1.5], False)
-p = np.c_[40.4+.7*np.cos(a), -52+.7*np.sin(a), hz-.1]; G.strip('precast', np.c_[40.4+2.3*np.cos(a), -52+2.3*np.sin(a), hz-.1], p); G.strip('precast', np.c_[40.4+2.3*np.cos(a), -52+2.3*np.sin(a), hz-.28], p-[0, 0, .18], flip=True)
+# ================================================================ inside: the stacks of rooms; everything between them is in halls.py
+import halls
+for cx, y0, y1, cut in ((-54, -23, 50, ()), (-27, -23, 50, ()), (0, -14, 50, ()), (27, -59, 50, halls.DINE[0]), (54, -59, 50, halls.DINE[1])):
+    a, b = cx-HW+.6, cx+HW-.6; za, zb = 22.6, 26.2
+    if not cut: G.box('inner', a, y0, ZB+.1, b, y1, 48.9, 'xXyY'); continue
+    G.boxes('inner', [(a, y0, ZB+.1, b, y1, za), (a, y0, zb, b, y1, 48.9), (a, y0, za, b, cut[0]-.05, zb), (a, cut[1]+.05, za, b, y1, zb)], 'xXyY')          # room for the dining halls beside bay D
+low = OUT.buffer(-1.6, join_style='mitre').difference(shapely.union_all([halls.DECK.buffer(.1, join_style='mitre')]+[sbox(halls.C[3]+a-.3, c, halls.C[3]+b+.3, d) for a, b, c, d in (halls.WELL_S, halls.WELL_N)])); G.prism(low, ZB+.05, 22.8, 'void', None, None, 6)
 
 # ================================================================ long east and west sides
 def greenwall(x, s, y0, y1):
@@ -173,7 +202,7 @@ def greenwall(x, s, y0, y1):
     n = round((y1-y0)/.9); G.boxes('vinefin', [(min(x+s*.35, x+s*1.3), y-.05, ZB+.1, max(x+s*.35, x+s*1.3), y+.05, ZT+.15) for y in np.linspace(y0, y1, n+1)], 'xXyYZ')
     for z0, z1 in PAN: G.box('vinefin', x+s*.05, y0, z0-.12, x+s*1.2, y1, z0-.04)
     vines('x', x+s*1.15, y0-.2, y1+.2, ZB-.6, 50.4, 10.5, s, .6, size=(.38, .68)); vines('x', x+s*.5, y0, y1, ZB+1, 49.5, 1.4, s, .4)
-greenwall(-60.8, -1, 8.6, 39.9); greenwall(61.4, 1, -49, 9.3); greenwall(19.6, -1, -49, -14.9); greenwall(-19.0, 1, -23.6, -15.2)
+greenwall(-60.8, -1, 8.6, 39.9); greenwall(61.4, 1, -49, 9.3); greenwall(19.6, -1, -49, -14.9); greenwall(-19.0, 1, -23.6, -15.2); G.box('vinefin', -19.55, -23.62, ZB, -19.0, -23.5, ZT, 'xXyYzZ'); vines('y', -23.7, -19.7, -17.4, ZB-.4, 50.4, 14., -1, .6, size=(.38, .68))          # the green wall runs round its south end
 def bluewall(x, s, y0, y1):
     """Curtain wall of blue glass on the long sides, from an aerial photo of the lake side, street photos and the fourth-storey plan:
     glass from slab to slab, panes of .72 and 1.08 m in turn with a wide one on every column line, three grey sunshade blades 0.6 m deep
@@ -213,7 +242,7 @@ G.box('concrete', 22, -49, ZB, 22.5, -44, ZT); G.box('concrete', -19.05, -15.2, 
 
 # ================================================================ underside and roof deck
 shell = unary = shapely.union_all([OUT]+[sbox(cx-HW, 50, cx+HW, 54.5) for cx in TX]+[sbox(cx-HW, -27.5, cx+HW, -23) for cx in (-54, -27)]+[sbox(-HW, -18.6, HW, -14)]+[sbox(cx-HW, -63.7, cx+HW, -59) for cx in (27, 54)])
-G.flat('soffit', shell, ZB-.012, False, 3)
+G.flat('soffit', shell, ZB-.012, False, .9)
 # ================================================================ solar canopy
 CAN = Polygon([(-62.95, 47.46), (59.35, 47.46), (59.35, 11.4), (63.3, 11.4), (63.3, -61), (18, -61), (18, -16.35), (-17.55, -16.35), (-17.55, -24.3), (-59.06, -24.3), (-59.06, 2), (-62.95, 2)]).difference(sbox(-45.4, 2.35, 18, 28.8))
 CORE = shapely.union_all([sbox(36.4, -19.2, 44.9, -6.8), sbox(36.4, -5.2, 44.9, -1.0)]); shapely.prepare(CAN)
@@ -264,13 +293,9 @@ def lamp(x, y, z, a, b, d=(0, 0, -1), k=1.): LAMP.append((x, y, z, a, b, *d, k))
 for x in np.arange(-54, 60, 9.):                                  # downlights in the underside of the building
     for y in np.arange(-54, 50, 9.):
         if shapely.contains_xy(OUT.buffer(-2), x+4.5, y+4.5): lamp(x+4.5, y+4.5, ZB-.03, .10, .10, k=.55)
-for k, y0, y1 in ((0, -18, 45), (1, -9, 45), (2, -9, 45), (3, -46, 45)):  # strips along the galleries
-    for z in FL[2:]:
-        for sx, x in ((1, GAP[k][0]), (-1, GAP[k][1])):
-            for y in np.arange(y0+3, y1, 9.): lamp(x+sx*1.25, y, z+2.9, .05, .8, k=.55)
-for k in range(4):                                                # terraces under the theatres and beams
-    for s, yw in ((1, 50.7), (-1, (-23.7, -14.7, -14.7, -59.9)[k])):
-        for x in np.linspace(GAP[k][0]+4.5, GAP[k][1]-4.5, 3): lamp(x, yw-s*5.5, 28.3, .3, .06, k=.9)
+for k, s, yw, z in ((0, -1, -23.7, FL[4]-1.71), (1, -1, -14.7, FL[5]-1.71), (2, -1, -14.7, FL[4]-1.71), (3, -1, -61.9, FL[4]-.42), (0, 1, 50.7, FL[5]-1.71), (1, 1, 50.7, FL[4]-1.71), (2, 1, 50.7, FL[5]-1.71), (3, 1, 48.7, FL[6]-.42)):
+    for x in (-3.2, 0., 3.2): lamp(halls.C[k]+x, yw-s*5.5, z, .3, .06, k=.9)          # gardens under the theatres and beams
+halls.build(G, lamp, shrubs, TREES)
 for x in np.arange(-58.5, 60, 9.):                                # soft lights under the canopy
     for y in np.arange(-49.5, 46, 9.):
         if shapely.contains_xy(CAN.buffer(-3), x+2, y) and not (-51 < x < 22 and -3 < y < 35): lamp(x+2, y, 56.5, .12, .5, k=.5)
@@ -282,15 +307,14 @@ for m, v in g0.Q.items(): G.Q.setdefault(m, []).extend([q+[0, 0, DZ] for q in v]
 for m, v in g0.T.items(): G.T.setdefault(m, []).extend([q+[0, 0, DZ] for q in v])
 for m, v in g0.S.items(): G.S.setdefault(m, []).extend([(q+[0, 0, DZ], n) for q, n in v])
 for k, v in g0.B.items(): G.B.setdefault(k, []).extend([(x0, y0, z0+DZ, x1, y1, z1+DZ) for x0, y0, z0, x1, y1, z1 in v])
-BAL = [(cx, k, 1, 50.7, 55.1) for i, cx in enumerate(TX) for k in ((-1,) if i == 4 else (1,) if i == 0 else (-1, 1))]+[(-54, 1, -1, -23.7, -28.1), (-27, -1, -1, -23.7, -28.1), (-27, 1, -1, -23.7, -28.1), (0, -1, -1, -14.7, -19.2), (0, 1, -1, -14.7, -19.2), (27, 1, -1, -59.9, -64.3), (54, -1, -1, -59.9, -64.3)]
-for cx, sx, s, yw, yf in BAL:                       # one bright lamp under every balcony on the tower flanks, the rows of light seen from the street
-    for z in FL[3:]+[48.0]: lamp(cx+sx*(HW+.75), (yw+yf)/2+s*.6, z-.42, .11, .11, k=1.7)
+for cx, sx, s, yf, floors in BALC:                  # one bright lamp under every balcony on the tower flanks, the rows of light seen from the street
+    for z in [FL[i]-1.16 for i in floors]+[46.95]: lamp(cx+sx*(HW+1.1), yf-s*5.3, z-.07, .11, .11, k=1.7)
 for k, s, yw in ((0, -1, -23.7), (1, -1, -14.7), (2, -1, -14.7), (3, -1, -59.9), (0, 1, 50.7), (1, 1, 50.7), (2, 1, 50.7), (3, 1, 50.7)):      # rows of ceiling lights behind the lower ribbon windows
     for z in (17.2, 21.8):
         for x in np.linspace(GAP[k][0]+1.4, GAP[k][1]-1.4, 7): lamp(x, yw-s*1.9, z, .09, .09, k=.5)
-L_ = np.array(LAMP); G.boxes('steel', np.c_[L_[:, 0]-L_[:, 3]-.04, L_[:, 1]-L_[:, 4]-.04, L_[:, 2]+.01, L_[:, 0]+L_[:, 3]+.04, L_[:, 1]+L_[:, 4]+.04, L_[:, 2]+.1], 'xXyYZ')
+L_ = np.array(LAMP); D_ = L_[:, 7] < -.9; G.boxes('steel', np.c_[L_[:, 0]-L_[:, 3]-.02, L_[:, 1]-L_[:, 4]-.02, L_[:, 2]+np.where(D_, -.03, .01), L_[:, 0]+L_[:, 3]+.02, L_[:, 1]+L_[:, 4]+.02, L_[:, 2]+.1], 'xXyYZ')          # the glowing face sits a little inside its housing
 np.save(R+'/data/lamps_campus.npy', L_.astype(np.float32))
 
 np.savez(R+'/data/campus_leaf.npz', leaf=np.concatenate(LEAF).astype(np.float32), trees=np.array(TREES, np.float32))
 if __name__ == '__main__':
-    out = G.build(3.2, dict(turf=2, soffit=3, deck=3)); save(R+'/data/campus.npz', out); report(out); print('leaf clusters', sum(map(len, LEAF)), 'trees', len(TREES), 'time %.1fs' % (time.time()-t0))
+    out = G.build(3.2, dict(turf=2, soffit=3, deck=3, hallfloor=2, hallceil=2.2, hallwall=1.6, slats=1.6, plaster=2.4)); save(R+'/data/campus.npz', out); report(out); print('leaf clusters', sum(map(len, LEAF)), 'trees', len(TREES), 'time %.1fs' % (time.time()-t0))

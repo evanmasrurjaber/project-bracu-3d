@@ -2,7 +2,7 @@
 import time, json; T0 = time.time()
 from geom import *
 from shapely import wkt
-import annex; from plants import Garden
+import annex, under; from plants import Garden
 rng = np.random.default_rng(5); G = Geo(); LEAF = []; TREES = []
 px = lambda P: [((x-1300)/7.722, (910.4-y)/7.722) for x, y in P]; pg = lambda P: Polygon(px(P)).buffer(0)
 F = json.load(open(R+'/data/city_flat.json')); site = wkt.loads(F['site']).buffer(0); ZB = 12.35
@@ -39,7 +39,7 @@ isl = sbox(21.8, -71.6, 29.4, -64.3); WATER = WATER.difference(shapely.union_all
 pads = shapely.union_all([sbox(-54-1.72, y-1.72, -54+1.72, y+1.72) for y in (36, 27, 18, 9, 0, -9)]+[sbox(27-1.72, y-1.72, 27+1.72, y+1.72) for y in (-18, -27, -36, -45)]+[sbox(-27-1.72, -10.72, -27+1.72, -7.28)]); WATER = WATER.difference(pads)
 # ---------------------------------------------------------------- hard ground
 OUT = Polygon([(-59, 54), (59, 54), (59, 9.3), (61.4, 9.3), (61.4, -49), (59, -64), (22, -64), (22, -49), (19.6, -49), (19.6, -14.7), (6, -19), (-19, -20), (-19, -28), (-59, -28)])
-PROM = shapely.union_all([sbox(-59.6, 49.6, 45.8, 58.05), sbox(-69.9, 50.55, -59.5, 58.05)]); PAVE = shapely.union_all([sbox(-49.6, -9, -4.5, 5), sbox(-49.6, 4, -45, 55), sbox(-19, -9, 31.6, 12), sbox(31.6, -82, 36.9, 55), sbox(36.9, -82, 44.2, 55), sbox(22.7, -14.7, 31.6, 12), sbox(29, -50, 31.7, -9), sbox(-59, 49, 59, 55)]+[sbox(c-7.6, 50, c+7.6, 57.6) for c in TX]).difference(sbox(-80, 49.6, 80, 58.1))          # the promenade is washed concrete, not brick (video)
+PROM = shapely.union_all([sbox(-59.6, 49.6, 45.8, 58.05), sbox(-69.9, 50.55, -59.5, 58.05)]); PAVE = shapely.union_all([sbox(-49.6, -9, -4.5, 12), sbox(-49.6, 11, 31.6, 49.7), sbox(-49.6, 4, -45, 55), sbox(-19, -9, 31.6, 12), sbox(31.6, -82, 36.9, 55), sbox(36.9, -82, 44.2, 55), sbox(22.7, -14.7, 31.6, 12), sbox(29, -50, 31.7, -9), sbox(-59, 49, 59, 55)]+[sbox(c-7.6, 50, c+7.6, 57.6) for c in TX]).difference(sbox(-80, 49.6, 80, 58.1))          # the promenade is washed concrete, not brick (video)
 NR = pg([(760,455),(1785,455),(1800,500),(1800,520),(760,520)]).union(pg([(1040,380),(1062,440),(1062,460),(1020,460)]))                        # north service road
 WAY = sbox(-91, 68.7, -82.6, 73.3)               # passage through the green-roofed block at the end of the west drive
 WDR = shapely.union_all([shapely.LineString([(-110.6, 72.4), (-92.4, 71.0)]).buffer(2.35, cap_style='flat'), sbox(-93, 68.7, -78.6, 73.3), sbox(-83.6, 60, -78.6, 73.3)])
@@ -63,6 +63,10 @@ order = [('water', WATER), ('mandala', CIRC), ('conpath', STAIRZ), ('box', shape
 used = Polygon(); Z = {}
 for k, p in order: Z[k] = p.intersection(site.buffer(.01)).difference(used).buffer(0); used = used.union(p)
 Z['garden'] = Z['garden'].union(site.difference(used)).buffer(0)
+thin = Z['garden'].difference(Z['garden'].buffer(-.05, join_style='mitre').buffer(.06, join_style='mitre')); thin = shapely.union_all([q for q in shapely.get_parts(thin) if q.area > 0 and q.distance(Z['paver']) < .02])
+Z['garden'] = Z['garden'].difference(thin).buffer(0); Z['paver'] = Z['paver'].union(thin).buffer(.002).buffer(-.002)          # no hair-thin strips of soil between the paving and the pools
+bank = Z['garden'].difference(Z['garden'].buffer(-.3, join_style='mitre').buffer(.31, join_style='mitre')).intersection(WATER.buffer(.7)).difference(sbox(18.3, -74.4, 31.6, -71.5))          # soil narrower than 60 cm along a pool: the paving beside it runs up to the rim (photographs)
+for k in ('paver', 'path'): s_ = bank.intersection(Z[k].buffer(.62, join_style='mitre')).buffer(0); s_ = shapely.union_all([q for q in shapely.get_parts(s_) if q.geom_type == 'Polygon' and q.area > .01 and q.distance(Z[k]) < .02]); bank = bank.difference(s_); Z['garden'] = Z['garden'].difference(s_).buffer(0); Z[k] = Z[k].union(s_).buffer(.002).buffer(-.002); print('  bank', k, round(s_.area, 1))
 BASE = {'garden': .10, 'drive': -.04, 'promen': -.04, 'redband': -.04, 'rough': .02, 'field': .03}; NAME = {'path': 'alpana', 'npath': 'conpath', 'slabbed': 'plaza', 'way': 'zig', 'conpath2': 'conpath', 'redpave': 'paver'}
 for k, p in Z.items():
     if k in ('water', 'box', 'chev', 'ramps'): continue
@@ -182,8 +186,8 @@ def stair(cx, yb, s):
         else: G.quads('concrete', [[o[q], o[q+1], i[q+1], i[q]] if not fl else [i[q], i[q+1], o[q+1], o[q]]])
     for k in (-1, 1): G.cyl('precast', cx+k*2.78, yb+s*5.9, .075, -.1, 2.95, 10) if s > 0 else None
 for a in st: stair(*a)
-for cx, yb, s in st:                               # the solid base wall beside each stair
-    G.box('brick', cx-3.6, yb-s*1.2, 0, cx-3.25, yb+s*3.6, 2.6 if s < 0 else 1.2)
+for cx, yb, s in st:                               # the solid base wall beside the outer stairs (the others: under.py)
+    if abs(cx) == 54 or (cx == 27 and s < 0): G.box('brick', cx-3.6, yb-s*1.2, 0, cx-3.25, yb+s*3.6, 2.6 if s < 0 else 1.2)
     if s < 0 and cx != 27: G.box('brick', cx-3.6, yb+s*3.4, -.3, cx+.3, yb+s*7.7, .9); G.box('concrete', cx-3.7, yb+s*3.4, .9, cx+.4, yb+s*7.8, 1.0)
 
 G.box('brick', 21.4, -58.1, -1., 22.4, -46.9, 3.10); G.box('concrete', 21.35, -58.15, 3.10, 22.45, -46.85, 3.34); G.prism(shapely.union_all([sbox(22.45, -54.4, 31.2, -51.6), sbox(22.45, -57.5, 24.0, -54.4)]), 3.08, 3.32, 'concrete', 'concrete', 'concrete')
@@ -193,33 +197,7 @@ PIPE = [((13.0, -17.5), (28.8, -17.5)), ((16.8, -10.8), (16.8, -62.0)), ((20.6, 
 for (x0, y0), (x1, y1) in PIPE: G.beam('pipe', (x0, y0, -.88), (x1, y1, -.88), .09)
 G.box('precast', 20.0, -15.6, -.95, 21.2, -14.8, -.84, 'xXyYZ')
 # ---------------------------------------------------------------- halls at ground level
-def bronze(x0, x1, y, s, z0=0., balcony=0.):
-    """Hall glazing as in the lawn photo: dark glass between slim red-brown posts, a pale sill, a band of clear glass with bronze
-    fins above it; the first metres of that band can be an open balcony."""
-    z1, z2 = 9.2, 9.62; G.box('hallglass', x0, y, z0, x1, y-s*.1, z1, 'yY'); n = max(2, round((x1-x0)/1.92)); xs = np.linspace(x0, x1, n+1)
-    G.boxes('mullion', [(x-.045, min(y, y+s*.24), z0, x+.045, max(y, y+s*.24), z1) for x in xs], 'xXyYz'); G.boxes('mullion', [(x-.02, min(y, y+s*.07), z0, x+.02, max(y, y+s*.07), z1) for x in (xs[1:]+xs[:-1])/2], 'xXyYz')
-    for z in (2.95, 6.1): G.box('mullion', x0, y-s*.05, z-.03, x1, y+s*.08, z+.03)
-    G.box('precast', x0-.1, y-s*.3, z1, x1+.1, y+s*.42, z2); xb = x1-balcony; G.box('glass', x0, y, z2, xb, y-s*.1, ZB, 'yY'); m = max(2, round((xb-x0)/.93))
-    G.boxes('bronze', [(x-(.05 if i % 2 else .075), min(y-s*.1, y+s*(.16 if i % 2 else .42)), z2, x+(.05 if i % 2 else .075), max(y-s*.1, y+s*(.16 if i % 2 else .42)), ZB) for i, x in enumerate(np.linspace(x0, xb, m+1))], 'xXyY'); G.box('bronze', x0, y-s*.05, z2+.62, xb, y+s*.06, z2+.67)
-    if balcony: G.box('white', xb, y-s*1.9, z2, x1, y-s*2.0, ZB, 'yY'); G.box('inner', xb, y-s*2.0, z2-.02, x1, y, z2, 'Z'); G.box('white', xb, y+s*.30, z2, x1, y+s*.36, z2+.36); G.boxes('bronze', [(x-.02, min(y+s*.31, y+s*.35), z2+.36, x+.02, max(y+s*.31, y+s*.35), z2+1.05) for x in np.linspace(xb+.1, x1-.1, 6)], 'xXyY'); G.box('bronze', xb, y+s*.30, z2+1.03, x1, y+s*.36, z2+1.08); G.box('white', x1-.12, y+s*.2, z2, x1, y+s*.4, ZB)
-def block(x0, y0, x1, y1, m='brick', z1=ZB): G.box(m, x0, y0, 0, x1, y1, z1, 'xXyY')
-block(-49.6, 6, -45, 41); G.box('brick', -45.6, 4.5, 0, -45, 49.4, ZB); G.box('brick', -4.5, 4.5, 0, -3.9, 49.4, ZB)
-for y, s in ((49.2, 1), (4.7, -1)):
-    bronze(-45, -31.4, y, s); bronze(-22.6, -4.5, y, s, balcony=4.1 if s > 0 else 0.); G.box('inner', -31.4, y-s*2, 0, -22.6, y-s*2.2, ZB, 'yY')
-    for x in (-31.4, -22.6, -45, -4.5): G.box('brick', x-.45, y-s*2.5, 0, x+.45, y+s*.9, ZB)
-G.box('inner', -45, 26.8, 0, -4.5, 27.2, ZB, 'yY'); block(-3.9, 12, 4.7, 40)
-G.box('concrete', 4.7, 48.6, 0, 22.7, 49.2, ZB); G.box('brick', 4.2, 47.5, 0, 4.8, 50.3, ZB); G.box('brick', 22.5, 47.5, 0, 23.1, 50.3, ZB); G.box('brick', 4.7, 12, 0, 22.7, 48.6, ZB, 'xX')
-G.box('ribs', 4.7, 11.4, 5.7, 22.7, 12, ZB); G.box('glass', 4.7, 12.6, 0, 22.7, 12.7, 5.7, 'yY'); G.boxes('frame', [(x-.04, 12.4, 0, x+.04, 12.6, 5.7) for x in np.linspace(4.9, 22.5, 13)], 'xXyY')
-block(22.7, 7, 31.6, 48.6); G.box('glass', 22.7, 6.95, 0.2, 31.6, 7, 3.2, 'y')
-for y in np.arange(-56, 49, 9.):                   # brick spine: piers with jali screens either side of the tall void
-    for x in (37.0, 43.9): G.box('brick', x-.32, y, 0, x+.32, y+4.6, ZB); G.box('jali', x-.2, y+4.6, 3.3, x+.2, y+9, ZB, 'xX'); G.box('concrete', x-.24, y+4.6, 2.95, x+.24, y+9, 3.3)
-for k in range(-6, 1):                             # west edge: pairs of brick piers at every column, decks with metal balustrades
-    for d in (-1.35, 1.35):
-        if -57.5 < 9*k+d < 6.5: G.box('brick', 31.25, 9*k+d-.5, 0, 31.85, 9*k+d+.5, ZB)
-for z in (3.3, 6.35, 9.45):
-    G.box('inner', 31.3, -57.9, z-.35, 36.7, 6.9, z); G.box('precast', 31.12, -57.9, z-.42, 31.3, 6.9, z+.02)
-    for k in range(-6, 1): y0, y1 = max(9*k-7.1, -57.8), 9*k-1.9; G.box('steel', 31.2, y0, z+1.05, 31.28, y1, z+1.11) if y1 > y0 else None; G.boxes('panel', [(31.22, a, z+.08, 31.25, a+.62, z+1.05) for a in np.arange(y0+.05, y1-.6, .68)])
-G.box('brick', 37.3, 20, 0, 43.6, 20.3, ZB, 'yY'); G.box('brick', 37.3, -12, 0, 43.6, -11.7, ZB, 'yY')
+under.build(G)                                     # hall fronts, auditorium, open staircases, brick spine with its decks and escalators
 def glassroom(x0, y0, x1, y1, z0, z1):            # two-storey rooms of glass hanging from the building
     G.box('glass', x0, y0, z0+.35, x1, y1, z1, 'xXyY'); G.box('precast', x0-.12, y0-.12, z0, x1+.12, y1+.12, z0+.35); n = round((y1-y0)/1.5); m = round((x1-x0)/1.5)
     for x, s in ((x0, -1), (x1, 1)): G.boxes('frame', [(min(x, x+s*.12), y-.03, z0+.35, max(x, x+s*.12), y+.03, z1) for y in np.linspace(y0, y1, n+1)], 'xXyY'); G.boxes('frame', [(min(x, x+s*.08), y0, z-.04, max(x, x+s*.08), y1, z+.04) for z in (z0+1.3, z0+3.3, z0+4.3)])
@@ -422,15 +400,18 @@ def lamp(x, y, z, a, b, d=(0, 0, -1), k=1.): LAMP.append((x, y, z, a, b, *d, k))
 def glow(x, y, z, a, b, d, k): GLOW.append((x, y, z, a, b, *d, k))
 for x, y in col:                                   # uplights at the foot of every column: they light the shaft and the ceiling
     zf = 1.02 if any(abs(x-u)+abs(y-v) < .1 for u, v in PADS) else .06
-    for q in (0.6, 0.6+np.pi): lamp(x+1.12*np.cos(q), y+1.12*np.sin(q), zf, .11, .11, (-.10*np.cos(q), -.10*np.sin(q), 1.), 1.5)
+    for q in (0.6, 0.6+np.pi): lamp(x+1.12*np.cos(q), y+1.12*np.sin(q), zf+(.12 if x > 50 else 0), .11, .11, (-.10*np.cos(q), -.10*np.sin(q), 1.), 1.5)
 for cx, yb, s in st:                               # stair drums: one lamp on the core at every landing, shining up and down
     for z in (.28, 3.35, 6.42, 9.49):
         zl = z+2.25
         if zl < ZB-.3: lamp(cx, yb+s*5.30, zl+.10, .13, .10, (0, s*.35, 1), 1.5); lamp(cx, yb+s*5.30, zl-.10, .13, .10, (0, s*.35, -1), 1.2)
-for x0, x1 in ((-45, -31.4), (-22.6, -4.5)):        # the lit halls behind their glass
-    for y, s in ((49.2, 1), (4.7, -1)): glow((x0+x1)/2, y+s*.02, 4.7, (x1-x0)/2-.3, 4.3, (0, s, 0), -.020); glow((x0+x1)/2, y+s*.02, 10.9, (x1-x0)/2-.3, 1.2, (0, s, 0), -.022)
-glow(13.7, 12.55, 3.0, 8.6, 2.6, (0, -1, 0), -.018); glow(28.45, -33.8, 9.4, 13.2, 2.6, (-1, 0, 0), -.012); glow(48.4, -50.1, 9.4, 3.9, 2.6, (0, -1, 0), -.010); glow(52.5, -20.4, 9.4, 29., 2.6, (1, 0, 0), -.008)
-for y in np.arange(-54, 5, 6.): lamp(34.2, y, 2.92, .5, .07, k=.8); lamp(34.2, y, 5.97, .5, .07, k=.7); lamp(40.4, y, 12.2, .16, .16, k=.8)       # decks and tall void of the brick spine
+for x0, x1 in ((-44.0, -32.4), (-21.1, -5.7)):      # the lit halls behind their glass
+    for y, s in ((48.32, 1), (5.52, -1)): glow((x0+x1)/2, y, 4.7, (x1-x0)/2, 4.3, (0, s, 0), -.020)
+    glow((x0+x1)/2, 49.22, 10.9, (x1-x0)/2, 1.2, (0, 1, 0), -.022)
+glow(28.45, -33.8, 9.4, 13.2, 2.6, (-1, 0, 0), -.012); glow(48.4, -50.1, 9.4, 3.9, 2.6, (0, -1, 0), -.010); glow(52.5, -20.4, 9.4, 29., 2.6, (1, 0, 0), -.008)
+for y in np.arange(-54, 5, 6.): [lamp(34.2, y, z, .5, .07, k=k_) for z, k_ in ((2.975, .8), (6.025, .7), (9.125, .7))]; lamp(40.4, y, 12.2, .16, .16, k=.8); [lamp(40.5, y, z, .16, .16, k=.8) for z in (2.975, 6.025) if y > -44]       # decks and inner street of the brick spine
+for cx in (-27, 0, 27): [lamp(cx+q, 7.0, z-.33-.08*(q*(1 if cx > 0 else -1) < 0), .16, .16, k=.8) for z in under.LV for q in (3.2 if cx > 0 else -3.2,)]          # under the landings of the open staircases
+for y in np.arange(-45.25, 7, 4.5): lamp(48.4, y, 6.17, .10, .10, k=.6)          # under the second deck over the drive, between the beams
 for z in (2.86, 5.92, 9.0): lamp(34.3, -62.6, z, .6, .08, k=1.3)                                                     # portal decks
 for y in (-60.0, -64.0, -68.6): lamp(41.0, y, 5.9, .5, .07, k=1.1)
 lamp(24.95, -67.25, .41, .12, .12, (.25, -.12, 1.), 1.6); lamp(25.2, -51.72, 2.8, .30, .09, (0, .75, -.75), -2.4)            # frangipani spot; floodlight on the booth
@@ -462,6 +443,9 @@ for i_, q in enumerate(TREES):
 TREES = [q for i_, q in enumerate(TREES) if i_ not in _k]
 _r = shapely.union_all([Polygon([(x, ryn(x)) for x in np.linspace(54.0, 97.1, 30)]+[(x, rys(x)) for x in np.linspace(97.1, 54.0, 30)]), RA, RB])          # no leaf grows through the walls of the ramps
 LEAF = [L_[~((L_[:, 2] < 1.45) & (shapely.distance(_r, shapely.points(L_[:, 0], L_[:, 1])) < .34+.46*L_[:, 6]))] for L_ in (np.atleast_2d(q) for q in LEAF)]
+LEAF = [L_[~((np.abs(L_[:, 0]+3.9) < .95) & (np.abs(L_[:, 1]+11.1) < 2.2) & (L_[:, 2] < 1.5))] for L_ in LEAF]          # nothing grows inside the brick wall by the pool
+_n0 = sum(len(q) for q in LEAF); _hard = shapely.union_all([WATER, Z['paver'], Z['path'], Z['npath'], Z['way'], Z['promen'], Z['redband']]); shapely.prepare(_hard)
+LEAF = [L_[~((L_[:, 7] == 1) & (L_[:, 2] < np.where(L_[:, 1] > 57.5, 1.4, .85)) & (shapely.distance(_hard, shapely.points(L_[:, 0], L_[:, 1])) < .36*L_[:, 6]))] for L_ in LEAF]; print('  shrubs taken off the edges', _n0-sum(len(q) for q in LEAF))          # no shrub floats over the water or a path
 leaf = np.concatenate(LEAF).astype(np.float32); TR = np.array(TREES, np.float32)          # plants set down on the lower ground of the north garden
 for A_, top_z in ((leaf, 3.2), (TR, .3)): k_ = (A_[:, 1] > 60) & (A_[:, 2] < top_z) & (A_[:, 2] > -.35) & shapely.contains_xy(NREG, A_[:, 0], A_[:, 1]); A_[k_, 2] += Hn(A_[k_, 0], A_[k_, 1]).astype(np.float32)
 for A_, zmax in ((leaf, 1.3), (TR, .8)):
@@ -469,4 +453,4 @@ for A_, zmax in ((leaf, 1.3), (TR, .8)):
     for q, z in LEVEL: k = shapely.contains_xy(q, A_[:, 0], A_[:, 1]) & ~done & (A_[:, 2] > -.05) & (A_[:, 2] < zmax); A_[k, 2] += z; done |= k
 np.savez_compressed(R+'/data/ground_leaf.npz', leaf=leaf, trees=TR)
 json.dump({'water': shapely.to_wkt(WATER, rounding_precision=3)}, open(R+'/data/water.json', 'w'))
-if __name__ == '__main__': out = G.build(3.0, dict(water=3, pond=3)); save(R+'/data/ground.npz', out); report(out); print('leaf clusters', len(leaf), 'trees', len(TREES), {k: round(v.area) for k, v in Z.items()}, '%.1fs' % (time.time()-T0))
+if __name__ == '__main__': out = G.build(3.0, dict(water=3, pond=3, doorred=1.0, hallred=1.3, brick=1.6, ribs=1.6), (-59., -58., -.1, 53., 53., 12.4, .6, ('brick', 'jali', 'concrete', 'precast', 'plaster', 'deck', 'ribs', 'doorred', 'hallred', 'inner'))); save(R+'/data/ground.npz', out); report(out); print('leaf clusters', len(leaf), 'trees', len(TREES), {k: round(v.area) for k, v in Z.items()}, '%.1fs' % (time.time()-T0))

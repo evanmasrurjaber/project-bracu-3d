@@ -1,6 +1,6 @@
 # Credits
 
-**Project BRACU 3D** was originally created by **evanmasrurjaber** (https://github.com/evanmasrurjaber).
+**Project BRACU 3D** was originally created by **Evan Masrur Jaber** (https://github.com/evanmasrurjaber).
 
 | Used for | Source | Terms |
 | --- | --- | --- |

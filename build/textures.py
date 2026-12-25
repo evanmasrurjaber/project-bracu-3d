@@ -25,13 +25,11 @@ def bricks(name, m, bw, bh, base, var, mortar, gap, bond, deep, rough, amp=1.):
     ny = round(m/bh); nx = round(m/bw); r = (Y*ny).astype(int); fy = Y*ny-r; u = X*nx+(r % 2)*bond; cxi = np.floor(u).astype(int) % nx; fx = u-np.floor(u); d = np.minimum(np.minimum(fx, 1-fx)*m/nx, np.minimum(fy, 1-fy)*m/ny); e = noise(N, 1.2, 8)*.0011; b = np.clip((d-gap/2+e)/.0022, 0, 1); b = b*b*(3-2*b)
     t = rng.normal(0, 1, (ny, nx))[r, cxi]; t2 = rng.normal(0, 1, (ny, nx))[r, cxi]; fine = noise(N, .6, 12); cl = noise(N, 2.6, 1); c = np.array(base)*(1+var*t[..., None]+.07*fine[..., None]+.07*cl[..., None])*(1+np.array([.03, -.02, -.05])*t2[..., None]); c = c*b[..., None]+np.array(mortar)*(1+.12*fine[..., None])*(1-b[..., None])
     save(name, c, rough+.05*fine-.04*b, deep*b+.0006*fine*b+.0008*t*b, m, amp)
-def turf():
-    a = noise(N, .9, 10, None, .5, 1.5); b = noise(N, 2.6, 1); f = noise(N, .1, 60); h = a*.5+f*.6; v = 1+.17*a+.10*f+.09*b; c = np.array([.062, .165, .022])*v[..., None]; dry = np.clip(noise(N, 2.2, 2)-.7, 0, 2)*.16; c = c*(1-dry[..., None])+np.array([.17, .20, .06])*dry[..., None]; save('turf', c, .86+0*a, h*.006, 3., .5)
 def soil():
     a = noise(N, 1.6, 3); f = noise(N, .3, 30); g = np.clip(noise(N, 1.9, 2), -1, 2); c = np.array([.082, .066, .040])*(1+.25*a+.18*f)[..., None]; k = np.clip(g*.55+.35, 0, 1)[..., None]; c = c*(1-k)+np.array([.052, .105, .020])*(1+.3*f+.15*a)[..., None]*k; save('garden', c, .92+0*a, (a*.4+f*.4+g*.5)*.02, 4., .6)
 def asphalt():
     f = noise(N, .15, 40); a = noise(N, 2.4, 1); c = np.array([.225, .220, .210])*(1+.10*f+.11*a)[..., None]; save('drive', c, .84+.04*a, f*.0016, 4., .7)
 def water():
     h = sum(np.sin(2*np.pi*(X*a+Y*b)+p)*w for a, b, p, w in [(int(rng.integers(-14, 15)), int(rng.integers(-14, 15)), rng.uniform(0, 6.28), rng.uniform(.4, 1)) for _ in range(34)]); h = h/np.abs(h).max()+.10*noise(N, 1.6, 8, 60); save('water', np.zeros((N, N, 3))+.02, .05+0*h, h*.02, 4., 2.2)
-boards(); bricks('brick', 1.92, .24, .08, (.395, .135, .068), .15, (.30, .235, .185), .009, .5, .006, .82); bricks('paver', 1.6, .2, .1, (.255, .128, .088), .17, (.12, .095, .075), .006, .5, .003, .83); turf(); soil(); asphalt(); water()
+boards(); bricks('brick', 1.92, .24, .08, (.395, .135, .068), .15, (.30, .235, .185), .009, .5, .006, .82); bricks('paver', 1.6, .2, .1, (.255, .128, .088), .17, (.12, .095, .075), .006, .5, .003, .83); rng.random((4*N, N)); soil(); asphalt(); water()          # the unused numbers keep soil, road and water as they were when a picture of the lawn was made here too (grass.js makes it now)
 json.dump(META, open(O+'/meta.json', 'w'), indent=1)

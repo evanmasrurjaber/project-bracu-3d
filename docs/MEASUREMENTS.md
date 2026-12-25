@@ -31,13 +31,32 @@ Position on the real map: UTM46 = (E0,N0) + (-15.5, +16.0) + R(-3.5 deg)*(X,Y); 
 - green wall fins every 0.90; tower front fins every 0.598 (16 fins, -4.44..+4.53)
 - tower side slits: 3 pairs per storey, offsets from tower front 5.2 6.5 / 8.3 9.7 / 11.2 12.2 (angled blades)
 
-## Bays (between towers), south side; mullions every 0.746
-- A (T1-T2): curtain 12.1-24.0 (window bands 14.7-16.2, 19.2-20.7); garden terrace 24.0; theatre box 28.8-38.1 glass leaning out at the top; garden 38.1; void to beams 43.2 45.4 46.8 49.3
-- B (T2-T3): curtain to 27.6; theatre 32.3-41.7; garden 41.7
-- C (T3-T4): bands 12.1-14.9, 16.2-19.5, 20.8-24.0; garden 24.0; theatre 28.8-38.1
-- D (T4-T5): curtain 12.1-24.0; void 24.0-28.8 with helical stair; curtain 28.8-38.3 (bands 31.1-32.6, 35.3-36.4); garden 38.3
-- north side theatres sit one storey higher than the south ones (A: 33.6-40.8)
-- vine curtains 1.0 wide each side of every bay, 2.7 in from the tower flank; planter balconies 1.7 deep on tower flanks every storey
+## Bays (between towers); mullions every 0.746
+South view and drone pictures with fitted cameras, plans and sections of the architects. FL0 to FL8 are the floors listed above.
+- open garden floors: south A, C, D on FL2, B on FL3; north A, C on FL3, B, D on FL2
+- hanging theatres, two storeys high: south A, C from FL4, B from FL5; north A, C from FL5, B from FL4, D has none
+- closed fronts below the gardens: south A, D and all of the north from 12.35; south D also from 28.85 to FL6 with a second garden on top; south B and C are
+  open decks on FL0 and FL1 with a panel strip and a clear glass rail
+- window band of a storey (south photograph of bay D): glass from the floor to 2.80 on FL0 and FL1, from 0.10 to 2.37 higher up; deep ledges (0.42) 0.89 and
+  2.37 above the floor, thin bars at 1.62, 2.80 and 3.27; sheet metal between the bands
+- white units: pairs of panes 3.47-4.06 above FL0 (every sixth pane), single panes 2.84-3.23 above FL1 (every ninth), pairs behind the lowest panes from FL4 up
+  (every fourth)
+- creepers 1.0 wide, 2.7 in from the tower flank. South side, lower ends left and right: A 24.3 / 29.0, B 30.5 / 32.8, C 36.0 / none, D 41.0 / 40.2. North side: to the garden
+  floor in A, B, C, bare fins in D; no planting boxes in the north garden of C
+- theatre front: top edge in line with the bay wall, leaning out 4.3 over 9.2; from the floor -1.13 to the garden floor +0.95; per storey a solid row to +0.06, low glass to
+  +0.94, tall glass to +2.46; clear top row (barrier of the garden) from +0.10 to +0.95; pane 0.771; top width .487 of the foot; side facets upright; depth 20.45
+- theatre garden: planters 1.20 high, inner railing 1.05 behind the glass
+- balconies on the tower flanks, the same on every storey (south D only on FL3, FL7, FL8 and the roof): front 3.86 behind the fins, band from the floor -1.16 to +0.10,
+  bars every 0.166 up to +1.30 from the tower wall to 1.65, closed end to 2.35; openings in the tower wall 4.88-6.15 and 6.95-8.2 behind the fins
+- lamps under the theatres 0.68 x 0.16 directly on the ceiling, 3.2 apart
+
+## Corridors between the rooms (`halls.py`)
+Concrete beams every 9 m, ribs every 1.6 m. Galleries: edge X centre +-5.95, slats from the floor -1.10 to +1.25, pale slab edge 0.48, dark ceiling at the floor above -1.08, room
+walls +-8.40.
+- A and C: stair shaft Y 13.8-22.6; seating steps from FL3 (Y 43.1) to FL2 (Y 34.3); broad flights FL3-4, 5-6, 7-8 rise to the south, pairs FL2-3, 4-5, 6-7 to the north.
+  B is the mirror image (garden to Y -7.1, steps to Y 1.7). 24 risers a storey, treads 0.336, landing 1.7, parapets 1.17
+- D: lift core +-3.8, Y -19.4..1.9; round stair, axis (40.4, -28.1), radius 2.4, FL2 to FL7 in five turns; escalators; atria Y -45..-24.5 and 9.5..26; dining rooms
+  Y -43.9..-5.2 west and -28.4..-5.2 east
 
 ## Canopy (plan)
 Outline: (-62.95,47.46)(59.35,47.46)(59.35,11.4)(63.3,11.4)(63.3,-61)(18,-61)(18,-16.35)(-17.55,-16.35)(-17.55,-24.3)(-59.06,-24.3)(-59.06,2)(-62.95,2)
@@ -94,3 +113,15 @@ Three pairs of concrete arches, spans 53.74 / 73.0 / 40.5 m (Structurae), centre
 ## Chiller block (photo from the roof, overhead photo)
 - walls X -83.4..-71.9, Y 28.5..58.3, deck 4.6, coping 7.6; green-roofed block beside it 10.55
 - four cooling towers 6.3 x 3.84 x 4.35 m, centres X -75.95, Y 54.3 / 48.6 / 39.4 / 32.9, fans 3.3 m; red flue at (-79.7, 46.4)
+
+## Under the campus (ground plan of the RIBA award page, calibrated on 29 columns, about 5 cm; photographs and event videos)
+
+Campus frame, metres. Storeys at 0, 3.30, 6.35, 9.45, ceiling 12.35.
+
+- Brickwork: every storey ends in a flush concrete band 31 cm high (top at 3.30, 6.35, 9.45). Below it eight rows of upright bricks 25 cm high, one above the other, 12.3 cm apart, with one flat course between the rows, two flat courses at the foot, one under the band. Pale mortar. Pierced strips: four slots 5 cm wide in each row, not in the top row.
+- Hall fronts: dark brown fins 24 cm wide and 1.15 m deep every 1.95 m, from X -44.05 to -32.35 and from -21.20 to -5.60, front Y 4.45, glass and double doors Y 5.60, up to 9.2 m, then a pale ledge and a smooth dark red panel to the ceiling. North side the same at Y 49.4 and 48.3, clear glass above the ledge. The ground plan draws a double door in every bay (6 west, 8 east); the finished building has fewer (told by Evan Masrur Jaber). Which bays are doors is a guess until a photograph shows it: `DOORS` in `build/under.py`.
+- Auditorium front, X 4.85 to 22.25, Y 4.45: nine doors 1.93 m wide that turn on pivots at X 5.85, 7.75, 9.70, 11.60, 13.55, 15.45, 17.40, 19.30, 21.25. Glossy dark red boards 17.5 cm wide in lengths of 1.22 and 2.44 m, joints staggered, pale joint lines, up to 6.05 m; ribbed grey cladding above. A recessed pull beside each door from 0.7 to 2.4 m.
+- Open staircases round the columns at (-27, 9), (0, 9), (27, 9): front flight Y 6.0 to 8.1, back flight Y 9.75 to 11.85, eleven risers each, treads 29 cm, X +-1.45 m; both flights with a concrete parapet 1.1 m above the steps and a stepped underside 45 cm below them. Storey landing east at 27, west at -27 and 0. Side walls of brick up to the ceiling, from Y 4.45 to 11.9.
+- Spine, west edge X 31.20 to 31.85: one pier 3.6 m long at every column (9k-1.85 to 9k+1.75), pierced at both ends, openings 5.4 m, deck edge 31 cm with a beam 44 cm high set back below it, railings of upright bars 11 cm apart, 1.1 m high. On the first floor every second opening from Y -1.85 to -7.25 on has a balcony 1.2 m deep that reaches 80 cm past the opening on both sides.
+- Spine walls X 36.75 to 37.35 and 43.65 to 44.35: long pierced fields, doors, passages at Y 19.8 to 21.6, -18.0 to -21.7 and -30.3 to -34.3; escalators X 37.7 to 39.3 and 41.8 to 43.4 from Y -56 to 6.35 m high at Y -44.5.
+- Paving: thin bricks 5.5 by 25 cm side by side, a wide pale joint every 25 cm along X.

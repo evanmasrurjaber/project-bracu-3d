@@ -115,8 +115,9 @@ class Geo:
             if bottom is not None: s.flat(bottom, q, z0, False, cell)
 
     # ---- output
-    def build(s, L=3.0, cells=None):
-        """-> dict material: (P (n,3), N (n,3), F (m,3))"""
+    def build(s, L=3.0, cells=None, fine=None):
+        """-> dict material: (P (n,3), N (n,3), F (m,3)). fine = (x0, y0, z0, x1, y1, z1, size, materials): smaller cells inside this box,
+        where soft light changes over short distances"""
         cells = cells or {}
         for (m, f), b in s.B.items():
             b = np.array(b, float); x0, y0, z0, x1, y1, z1 = b.T
@@ -128,7 +129,9 @@ class Geo:
             def grid(Q, NQ):
                 nonlocal o
                 a = np.maximum(np.linalg.norm(Q[:, 1]-Q[:, 0], axis=1), np.linalg.norm(Q[:, 2]-Q[:, 3], axis=1)); b = np.maximum(np.linalg.norm(Q[:, 3]-Q[:, 0], axis=1), np.linalg.norm(Q[:, 2]-Q[:, 1], axis=1))
-                na = np.clip(np.ceil(a/l-1e-3), 1, 200).astype(int); nb = np.clip(np.ceil(b/l-1e-3), 1, 200).astype(int)
+                lq = np.full(len(Q), float(l))
+                if fine and m in fine[7]: c_ = Q.mean(1); lq[((c_ > np.array(fine[:3])) & (c_ < np.array(fine[3:6]))).all(1)] = min(l, fine[6])
+                na = np.clip(np.ceil(a/lq-1e-3), 1, 200).astype(int); nb = np.clip(np.ceil(b/lq-1e-3), 1, 200).astype(int)
                 for u, v in set(zip(na.tolist(), nb.tolist())):
                     k = (na == u) & (nb == v); q = Q[k]; nq = NQ[k]; U, V = np.meshgrid(np.linspace(0, 1, u+1), np.linspace(0, 1, v+1)); U, V = U.ravel()[None, :, None], V.ravel()[None, :, None]
                     lerp = lambda t: (t[:, None, 0]*(1-U)+t[:, None, 1]*U)*(1-V)+(t[:, None, 3]*(1-U)+t[:, None, 2]*U)*V

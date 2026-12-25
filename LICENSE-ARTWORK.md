@@ -3,13 +3,13 @@
 Everything in this repository that is not program code or map data, namely the campus model, textures, light maps, plant
 artwork, still images and film files, is
 
-**Copyright 2026 evanmasrurjaber**, licensed under the
+**Copyright 2026 Evan Masrur Jaber**, licensed under the
 [Creative Commons Attribution 4.0 International Licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 You may share and adapt it, also commercially, **provided that you give appropriate credit**, link to the licence and
 say whether you made changes. Please use this credit line:
 
-> Based on Project BRACU 3D, originally created by evanmasrurjaber (https://github.com/evanmasrurjaber), CC BY 4.0
+> Based on Project BRACU 3D, originally created by Evan Masrur Jaber (https://github.com/evanmasrurjaber), CC BY 4.0
 
 | Part of the repository | Licence |
 | --- | --- |

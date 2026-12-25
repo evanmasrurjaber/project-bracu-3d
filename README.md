@@ -4,7 +4,7 @@ A measured, realistic 3D model of the **BRAC University campus at Merul Badda, D
 Everything inside the campus boundary is shown in its real colours and materials; the 76,000 buildings around it stand in
 their true positions as a white paper-model city.
 
-**Originally created by [evanmasrurjaber](https://github.com/evanmasrurjaber).** Open source, with attribution required: please
+**Originally created by [Evan Masrur Jaber](https://github.com/evanmasrurjaber).** Open source, with attribution required: please
 read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an official publication of BRAC University.
 
 ![The campus from the air](docs/images/air.jpg)
@@ -27,7 +27,7 @@ read [DISCLAIMER.md](DISCLAIMER.md). This is an independent project and not an o
 
 ## Open it
 
-**In your browser:** https://bracu3d.pages.dev/ (the campus appears after about 12 MB; climbing plants, fine surfaces and the other times of day follow while you look around, 32 MB in all).
+**In your browser:** https://bracu3d.pages.dev/ (the campus appears after about 14 MB; climbing plants, fine surfaces and the other times of day follow while you look around, 37 MB in all).
 
 **From a copy on your computer, Windows, nothing to install:** double-click `Open the campus.bat`. It starts a small local web server and opens your browser.
 
@@ -84,4 +84,4 @@ or drawings that you have no right to publish. See [CONTRIBUTING.md](CONTRIBUTIN
 
 If you use, fork or show this work, keep the credit:
 
-> Based on Project BRACU 3D, originally created by evanmasrurjaber (https://github.com/evanmasrurjaber)
+> Based on Project BRACU 3D, originally created by Evan Masrur Jaber (https://github.com/evanmasrurjaber)

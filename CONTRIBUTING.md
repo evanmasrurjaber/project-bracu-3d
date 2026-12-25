@@ -3,7 +3,7 @@
 Thank you for helping to make this model better.
 
 1. **Credit.** By contributing you agree that your changes are published under the licences of this repository. The credit to the
-   original creator, evanmasrurjaber, stays in every version (see `DISCLAIMER.md`). Add yourself to the list at the end of
+   original creator, Evan Masrur Jaber, stays in every version (see `DISCLAIMER.md`). Add yourself to the list at the end of
    `CREDITS.md`.
 2. **Measure, do not guess.** State in the pull request where a dimension comes from: your own photograph or tape measure, a
    published drawing, or a public video with its time stamp. Mark estimates as estimates.
